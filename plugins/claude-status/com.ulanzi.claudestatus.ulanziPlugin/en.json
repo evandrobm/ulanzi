@@ -1,0 +1,35 @@
+{
+  "Name": "Claude Status",
+  "Description": "Claude Code status, plan usage and context on your keys",
+  "Detail": "Shows on Ulanzi keys whether Claude Code is working, waiting for you or done, how much of the 5-hour and weekly plan limits you have used, and how full the session context is. Setup: add the Status key, open its settings and click Connect to Claude Code (adds hooks and a status line to ~/.claude/settings.json, with a backup). Works with the Claude Code CLI and with local Code sessions of the Claude desktop app.",
+  "Actions": [
+    {
+      "Name": "Status",
+      "Tooltip": "Claude Code status. Press to bring the session app to the front"
+    },
+    {
+      "Name": "Plan usage",
+      "Tooltip": "5-hour or weekly plan limit. Press to switch"
+    },
+    {
+      "Name": "Context",
+      "Tooltip": "Context used by the active session. Press to type /compact"
+    }
+  ],
+  "Localization": {
+    "Connection": "Claude Code",
+    "Checking": "Checking...",
+    "Connected": "Connected",
+    "NotConnected": "Not connected",
+    "Connect": "Connect to Claude Code",
+    "Reconnect": "Reinstall connection",
+    "ConnectHelp": "Adds hooks and a status line to ~/.claude/settings.json. A backup is saved next to it. Open a new Claude Code session afterwards.",
+    "Done": "Done. Open a new Claude Code session.",
+    "Failed": "Could not connect:",
+    "OnPress": "On press",
+    "Auto": "Session app (automatic)",
+    "None": "Do nothing",
+    "Disconnect": "Disconnect",
+    "Removed": "Disconnected. Your previous status line is back."
+  }
+}

@@ -41,4 +41,4 @@ icones/fontes/            fontes usadas nos ícones (JetBrains Mono, OFL)
 
 | Projeto | Plugin | Perfil | Ícones | Status |
 | --- | --- | --- | --- | --- |
-| Claude Code | `claude-status` (planejado) | [perfis/claude-code](perfis/claude-code/README.md) | [icones/claude-code](icones/claude-code/ESTILO.md) | Plano v5 em revisão, [simulador](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom) |
+| Claude Code | [`claude-status`](plugins/claude-status/README.md) v0.1.0 em teste | [perfis/claude-code](perfis/claude-code/README.md) | [icones/claude-code](icones/claude-code/ESTILO.md) | Plano v6, [simulador](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom) |

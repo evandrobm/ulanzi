@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no">
+  <title>Status</title>
+  <link rel="stylesheet" href="../../libs/css/uspi.css">
+  <style>
+    html, body { background: transparent; }
+    .situacao { display: flex; align-items: center; gap: 6px; }
+    .ponto { width: 8px; height: 8px; border-radius: 50%; background: #8A8578; flex: none; }
+    .ponto.ok { background: #8FA66B; }
+    .ponto.falta { background: #D97757; }
+    .ajuda { font-size: 11px; line-height: 1.4; opacity: .7; margin: 4px 0 0; }
+    .retorno { font-size: 11px; line-height: 1.4; margin: 6px 0 0; word-break: break-word; }
+    .retorno.erro { color: #E8836B; }
+  </style>
+</head>
+<body>
+  <div class="uspi-wrapper hidden">
+    <form id="property-inspector">
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>OnPress</div>
+        <select class="uspi-item-value select" name="app">
+          <option value="auto" data-localize="Auto">Auto</option>
+          <option value="Claude">Claude</option>
+          <option value="Warp">Warp</option>
+          <option value="Terminal">Terminal</option>
+          <option value="nenhum" data-localize="None">None</option>
+        </select>
+      </div>
+    </form>
+
+    <div class="uspi-item">
+      <div class="uspi-item-label" data-localize>Connection</div>
+      <div class="uspi-item-value no-label">
+        <div class="situacao"><span class="ponto" id="ponto"></span><span id="situacao" data-localize>Checking</span></div>
+      </div>
+    </div>
+    <div class="uspi-item">
+      <div class="uspi-item-label empty"></div>
+      <div class="uspi-item-value no-label">
+        <button type="button" class="primary" id="conectar" data-localize>Connect</button>
+        <button type="button" class="default hidden" id="desconectar" data-localize>Disconnect</button>
+        <p class="ajuda" data-localize>ConnectHelp</p>
+        <p class="retorno" id="retorno"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../libs/js/constants.js"></script>
+  <script src="../../libs/js/eventEmitter.js"></script>
+  <script src="../../libs/js/timers.js"></script>
+  <script src="../../libs/js/utils.js"></script>
+  <script src="../../libs/js/ulanziApi.js"></script>
+  <script src="./inspector.js"></script>
+</body>
+</html>

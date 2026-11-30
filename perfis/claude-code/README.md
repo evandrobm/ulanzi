@@ -1,6 +1,6 @@
 # Perfil Claude Code (macOS)
 
-**Status:** v6 em revisão. **Veja o [simulador interativo](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom)**: ele é a forma principal de revisar o perfil. A fonte de cada tecla está em [simulador/dados.py](simulador/dados.py). Ulanzi Studio no Mac: 3.4.16.
+**Status:** v6. Plugin `claude-status` v0.1.0 pronto para testar no Mac ([como instalar](../../plugins/claude-status/INSTALAR-MAC.md)). **Veja o [simulador interativo](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom)**: ele é a forma principal de revisar o perfil. A fonte de cada tecla está em [simulador/dados.py](simulador/dados.py). Ulanzi Studio no Mac: 3.4.16.
 
 ## O que mudou na v5
 
@@ -93,14 +93,18 @@ Ela tem a mesma ideia, com os atalhos do terminal: Falar (`Space`), Enviar, Para
 Por isso o plugin terá duas fontes, com a mesma tela:
 
 1. **Monitor nativo do Studio**, quando estiver disponível (assinatura `subscribeAiAgentState`). Vale para o dia em que a Ulanzi liberar sem o AU05.
-2. **Nossos hooks**, enquanto isso: hooks do Claude Code em `~/.claude/settings.json` (vale para o CLI e para as sessões locais do app desktop) gravam o estado em `~/.claude/ulanzi/status.json`, usando os mesmos nomes de estado do monitor nativo.
+2. **Nossos hooks**, enquanto isso: hooks do Claude Code em `~/.claude/settings.json` (vale para o CLI e para as sessões locais do app desktop) gravam o estado em `~/.claude/ulanzi/sessions/`, usando os mesmos nomes de estado do monitor nativo. A status line grava contexto e limites do plano.
 
-**Ações do plugin:**
+**Ações do plugin (v0.1.0, pronto para testar):** veja [plugins/claude-status](../../plugins/claude-status/README.md) e o [passo a passo de instalação no Mac](../../plugins/claude-status/INSTALAR-MAC.md).
 
-| Ação | Tecla | Dial | Visual | Configuração |
-| --- | --- | --- | --- | --- |
-| Status | toque traz o app/terminal da sessão para a frente | não usa | ícone 196×196 desenhado na hora com `setImage`: trabalhando (terracota animado), esperando você (terracota piscando), pronto (creme), compactando, erro, sem sessão (cinza); título com nome da sessão e quantas esperam você | qual app trazer para frente (Claude desktop, Warp, Terminal) |
-| Sessões (fase 2) | toque abre a sessão escolhida | girar escolhe entre as sessões abertas | nome da sessão e estado | não precisa |
+| Ação | Mostra | Toque |
+| --- | --- | --- |
+| Status | trabalhando, sua vez, pronto, compactando, ociosa, sem sessão; nome do projeto e quantas sessões esperam você | traz o app da sessão para a frente (Claude, Warp ou Terminal; configurável) |
+| Uso do plano | % do limite de 5 horas ou da semana e quando zera | alterna 5 horas / semana |
+| Contexto | anel com o contexto usado pela sessão ativa | digita `/compact` e Enter, só com o Claude na frente |
+| Sessões (fase 2) | nome e estado da sessão escolhida no dial | abre a sessão |
+
+A tecla Status tem um botão **Conectar ao Claude Code** que instala os hooks e a status line (com backup do `settings.json`), usando o Node que já vem no Studio.
 
 **Versão do Studio:** o seu é 3.4.16, então podemos usar os comandos novos do protocolo V3.1 (`setImage`, `setTitle`, `setState`, exigem 3.3.0). O manifest declara `Software.MinVersion: "3.3.0"`.
 

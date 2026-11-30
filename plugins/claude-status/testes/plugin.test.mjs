@@ -1,0 +1,152 @@
+// Teste de ponta a ponta com um "Studio falso": um servidor WebSocket que fala o protocolo Ulanzi,
+// sobe o plugin já compilado (plugin/app.js) com um HOME temporário e confere o que ele desenha.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { WebSocketServer } from "ws";
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const PACOTE = path.resolve(AQUI, "../com.ulanzi.claudestatus.ulanziPlugin");
+const UUID = "com.evandrobm.ulanzi.claudestatus";
+
+function svgDe(msg) {
+  const data = msg.param.statelist[0].data;
+  return Buffer.from(data.split(",")[1], "base64").toString("utf8");
+}
+
+test("plugin conecta, desenha as três teclas, alterna o uso e instala a integração", async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-home-"));
+  const dir = path.join(home, ".claude", "ulanzi");
+  fs.mkdirSync(path.join(dir, "sessions"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "statusline"), { recursive: true });
+  const agora = Date.now();
+  fs.writeFileSync(path.join(dir, "sessions", "s1.json"), JSON.stringify({ session_id: "s1", state: "notification", cwd: "/x/ulanzi", app: "Warp", updated_at: agora }));
+  fs.writeFileSync(path.join(dir, "sessions", "s2.json"), JSON.stringify({ session_id: "s2", state: "working", cwd: "/x/outro", app: "Claude", updated_at: agora }));
+  fs.writeFileSync(path.join(dir, "statusline", "s2.json"), JSON.stringify({ session_id: "s2", cwd: "/x/outro", context_pct: 57, updated_at: agora }));
+  fs.writeFileSync(path.join(dir, "limits.json"), JSON.stringify({ five_hour: { pct: 31, resets_at: agora + 3600e3 }, seven_day: { pct: 84, resets_at: agora + 4 * 86400e3 }, updated_at: agora }));
+
+  const wss = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+  let proc;
+  t.after(() => { proc?.kill(); for (const c of wss.clients) c.terminate(); wss.close(); });
+  await new Promise((ok) => wss.once("listening", ok));
+  const porta = wss.address().port;
+  const recebidas = [];
+  let sock;
+  const conectado = new Promise((ok) => wss.on("connection", (s) => {
+    sock = s;
+    s.on("message", (m) => recebidas.push(JSON.parse(m)));
+    ok();
+  }));
+
+  proc = spawn(process.execPath, [path.join(PACOTE, "plugin/app.js"), "127.0.0.1", String(porta), "pt-BR"], {
+    env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "" }, stdio: "ignore",
+  });
+
+  await conectado;
+  const esperar = async (cond, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) { const r = recebidas.find(cond); if (r) return r; await new Promise((r) => setTimeout(r, 50)); }
+    throw new Error("tempo esgotado");
+  };
+  await esperar((m) => m.cmd === "connected" && m.uuid === UUID);
+
+  const enviar = (o) => sock.send(JSON.stringify(o));
+  const tecla = (acao, key) => ({ uuid: `${UUID}.${acao}`, key, actionid: `id-${acao}` });
+  enviar({ cmd: "add", ...tecla("status", "0_3"), param: {} });
+  enviar({ cmd: "add", ...tecla("uso", "1_2"), param: {} });
+  enviar({ cmd: "add", ...tecla("contexto", "2_2"), param: {} });
+
+  const st = await esperar((m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === "id-status");
+  const svgStatus = svgDe(st);
+  assert.match(svgStatus, /sua vez/, "sessão esperando permissão tem prioridade");
+  assert.match(svgStatus, /ulanzi/);
+  assert.doesNotMatch(svgStatus, /<circle/, "só uma sessão espera você: sem contador");
+
+  const uso = await esperar((m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === "id-uso");
+  assert.match(svgDe(uso), /31%/);
+  assert.match(svgDe(uso), /5h/);
+
+  const ctx = await esperar((m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === "id-contexto");
+  assert.match(svgDe(ctx), /57%/);
+  assert.match(svgDe(ctx), /outro/);
+
+  // Toque no Uso alterna para a semana e salva a escolha.
+  recebidas.length = 0;
+  enviar({ cmd: "keydown", ...tecla("uso", "1_2"), param: {} });
+  enviar({ cmd: "run", ...tecla("uso", "1_2"), param: {} }); // mesmo toque: não pode alternar duas vezes
+  const salvo = await esperar((m) => m.cmd === "setSettings");
+  assert.equal(salvo.settings.janela, "semana");
+  const semana = await esperar((m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === "id-uso");
+  assert.match(svgDe(semana), /84%/);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(recebidas.filter((m) => m.cmd === "setSettings").length, 1);
+
+  // Mudança de estado aparece em até ~1 s.
+  recebidas.length = 0;
+  fs.writeFileSync(path.join(dir, "sessions", "s1.json"), JSON.stringify({ session_id: "s1", state: "attention", cwd: "/x/ulanzi", updated_at: Date.now() }));
+  fs.writeFileSync(path.join(dir, "sessions", "s2.json"), JSON.stringify({ session_id: "s2", state: "attention", cwd: "/x/outro", updated_at: Date.now() - 1000 }));
+  const pronto = await esperar((m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === "id-status" && /pronto/.test(svgDe(m)), 3000);
+  assert.match(svgDe(pronto), />2</, "contador de sessões que esperam você");
+  assert.match(svgDe(pronto), /ulanzi/, "empate: vale a mais recente");
+
+  // Configuração da tecla Status: verificar e instalar a integração.
+  recebidas.length = 0;
+  enviar({ cmd: "sendToPlugin", ...tecla("status", "0_3"), payload: { acao: "verificar" } });
+  const v = await esperar((m) => m.cmd === "sendToPropertyInspector");
+  assert.equal(v.payload.instalado, false);
+  recebidas.length = 0;
+  enviar({ cmd: "sendToPlugin", ...tecla("status", "0_3"), payload: { acao: "instalar" } });
+  const inst = await esperar((m) => m.cmd === "sendToPropertyInspector");
+  assert.equal(inst.payload.mensagem, "ok", JSON.stringify(inst.payload));
+  assert.equal(inst.payload.instalado, true);
+  const settings = JSON.parse(fs.readFileSync(path.join(home, ".claude", "settings.json"), "utf8"));
+  assert.equal(Object.keys(settings.hooks).length, 8);
+  assert.match(settings.statusLine.command, /ulanzi-statusline\.mjs/);
+
+  // Tecla removida da página: para de desenhar.
+  enviar({ cmd: "clear", param: [tecla("status", "0_3")] });
+  enviar({ cmd: "setactive", ...tecla("uso", "1_2"), active: false });
+  await new Promise((r) => setTimeout(r, 200));
+  recebidas.length = 0;
+  fs.writeFileSync(path.join(dir, "sessions", "s1.json"), JSON.stringify({ session_id: "s1", state: "working", cwd: "/x/ulanzi", updated_at: Date.now() }));
+  fs.writeFileSync(path.join(dir, "limits.json"), JSON.stringify({ five_hour: { pct: 50 }, seven_day: { pct: 90 }, updated_at: Date.now() }));
+  await new Promise((r) => setTimeout(r, 1500));
+  const ids = recebidas.filter((m) => m.cmd === "state").map((m) => m.param.statelist[0].actionid);
+  assert.ok(!ids.includes("id-status") && !ids.includes("id-uso"), `não devia desenhar: ${ids}`);
+});
+
+test("hook e status line gravam o estado", () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-hook-"));
+  const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "", TERM_PROGRAM: "Apple_Terminal" };
+  const hook = path.join(PACOTE, "hooks/ulanzi-hook.mjs");
+  const linha = path.join(PACOTE, "hooks/ulanzi-statusline.mjs");
+  const rodar = (script, obj) => execFileSync(process.execPath, [script], { input: JSON.stringify(obj), env, encoding: "utf8" });
+  const arq = path.join(home, ".claude/ulanzi/sessions/abc.json");
+  const ler = () => JSON.parse(fs.readFileSync(arq, "utf8"));
+
+  rodar(hook, { session_id: "abc", hook_event_name: "SessionStart", cwd: "/p/x" });
+  assert.equal(ler().state, "idle");
+  assert.equal(ler().app, "Terminal");
+  rodar(hook, { session_id: "abc", hook_event_name: "UserPromptSubmit" });
+  assert.equal(ler().state, "thinking");
+  assert.equal(ler().cwd, "/p/x", "mantém o cwd anterior");
+  rodar(hook, { session_id: "abc", hook_event_name: "Notification", notification_type: "permission_prompt" });
+  assert.equal(ler().state, "notification");
+  rodar(hook, { session_id: "abc", hook_event_name: "PostToolUse" });
+  assert.equal(ler().state, "working");
+  rodar(hook, { session_id: "abc", hook_event_name: "Stop" });
+  assert.equal(ler().state, "attention");
+  assert.equal(rodar(hook, "lixo"), "", "entrada inválida não quebra nem imprime");
+
+  const saida = rodar(linha, { session_id: "abc", model: { display_name: "Opus" }, context_window: { used_percentage: 12 }, rate_limits: { five_hour: { used_percentage: 7, resets_at: 1900000000 } } });
+  assert.equal(saida.trim(), "Opus · ctx 12% · 5h 7%");
+  const lim = JSON.parse(fs.readFileSync(path.join(home, ".claude/ulanzi/limits.json"), "utf8"));
+  assert.equal(lim.five_hour.resets_at, 1900000000000, "segundos viram milissegundos");
+
+  rodar(hook, { session_id: "abc", hook_event_name: "SessionEnd" });
+  assert.ok(!fs.existsSync(arq));
+});

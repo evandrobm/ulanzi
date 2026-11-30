@@ -1,0 +1,35 @@
+{
+  "Name": "Claude Status",
+  "Description": "Status do Claude Code, uso do plano e contexto nas suas teclas",
+  "Detail": "Mostra nas teclas do Ulanzi se o Claude Code está trabalhando, esperando você ou pronto, quanto dos limites de 5 horas e da semana do plano já foi usado e quanto do contexto da sessão está ocupado. Configuração: coloque a tecla Status, abra a configuração dela e clique em Conectar ao Claude Code (acrescenta hooks e uma status line em ~/.claude/settings.json, com backup). Funciona com o Claude Code no terminal e com as sessões locais da aba Code do app desktop.",
+  "Actions": [
+    {
+      "Name": "Status",
+      "Tooltip": "Status do Claude Code. Toque para trazer o app da sessão para a frente"
+    },
+    {
+      "Name": "Uso do plano",
+      "Tooltip": "Limite de 5 horas ou da semana. Toque para alternar"
+    },
+    {
+      "Name": "Contexto",
+      "Tooltip": "Contexto usado pela sessão ativa. Toque para digitar /compact"
+    }
+  ],
+  "Localization": {
+    "Connection": "Claude Code",
+    "Checking": "Verificando...",
+    "Connected": "Conectado",
+    "NotConnected": "Não conectado",
+    "Connect": "Conectar ao Claude Code",
+    "Reconnect": "Reinstalar conexão",
+    "ConnectHelp": "Acrescenta hooks e uma status line em ~/.claude/settings.json. Um backup fica ao lado. Depois, abra uma sessão nova do Claude Code.",
+    "Done": "Pronto. Abra uma sessão nova do Claude Code.",
+    "Failed": "Não deu para conectar:",
+    "OnPress": "Ao tocar",
+    "Auto": "App da sessão (automático)",
+    "None": "Não fazer nada",
+    "Disconnect": "Desconectar",
+    "Removed": "Desconectado. A sua status line anterior voltou."
+  }
+}

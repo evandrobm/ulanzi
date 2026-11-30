@@ -1,0 +1,249 @@
+// Serviço principal do plugin claude-status (Ulanzi Studio, Node 20).
+// Lê o estado gravado pelos hooks e pela status line do Claude Code e desenha três teclas:
+//   Status   - o Claude está trabalhando, esperando você, pronto...; toque traz o app para a frente
+//   Uso      - limite de 5 horas ou da semana; toque alterna
+//   Contexto - anel de contexto da sessão ativa; toque digita /compact
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import UlanziApi from "./sdk/libs/ulanziApi.js";
+import * as desenho from "./render.js";
+import { ler } from "./estado.js";
+import { ativarApp, digitarComando } from "./sistema.js";
+import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
+
+const UUID = "com.evandrobm.ulanzi.claudestatus";
+const ACAO = { status: `${UUID}.status`, uso: `${UUID}.uso`, contexto: `${UUID}.contexto` };
+const TIPO = Object.fromEntries(Object.entries(ACAO).map(([k, v]) => [v, k]));
+
+// Raiz do pacote .ulanziPlugin (este arquivo roda como plugin/app.js depois do build).
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PASTA_HOOKS = path.join(RAIZ, "hooks");
+
+// A SDK oficial registra cada mensagem enviada no console, inclusive as imagens em base64.
+// Aqui mandamos direto, sem esse log.
+class Api extends UlanziApi {
+  send(cmd, params) {
+    const ws = this.websocket;
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, uuid: this.uuid, key: this.key, actionid: this.actionid, ...params }));
+  }
+}
+
+const ARGS = process.argv.slice(2); // a SDK consome process.argv no connect; guardamos para reconectar
+const $UD = new Api();
+
+/** context -> { tipo, settings, ativo, ultimaImagem } */
+const teclas = new Map();
+let estado = null;
+let quadro = 0;
+let integracao = { instalado: false };
+
+function log(msg) {
+  try { $UD.logMessage(String(msg), "info"); } catch {}
+}
+
+// ---------- desenho ----------
+
+function svgDa(t) {
+  const dados = estado || ler(caminhos().dir);
+  if (t.tipo === "status") {
+    if (!integracao.instalado && dados.sessoes.length === 0) return desenho.status("configurar");
+    const s = dados.status;
+    const anima = s.visual === "trabalhando" || s.visual === "esperando";
+    return desenho.status(s.visual, { projeto: s.projeto, esperando: s.esperando, quadro: anima ? quadro : 0 });
+  }
+  if (t.tipo === "uso") {
+    const semana = t.settings.janela === "semana";
+    const j = semana ? dados.limites.semana : dados.limites.cinco;
+    return desenho.uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : desenho.tempoAte(j?.resets_at));
+  }
+  if (t.tipo === "contexto") {
+    const c = dados.contexto;
+    return desenho.contexto(c ? c.pct : null, c?.projeto || "contexto");
+  }
+  return null;
+}
+
+function desenhar(context, forcar = false) {
+  const t = teclas.get(context);
+  if (!t || !t.ativo) return;
+  const svg = svgDa(t);
+  if (!svg || (!forcar && svg === t.ultimaImagem)) return; // só manda quando muda
+  t.ultimaImagem = svg;
+  $UD.setBaseDataIcon(context, desenho.paraDataUrl(svg), "");
+}
+
+function desenharTodas(forcar = false) {
+  for (const ctx of teclas.keys()) desenhar(ctx, forcar);
+}
+
+// ---------- ciclo de leitura ----------
+
+function atualizar() {
+  try { estado = ler(caminhos().dir); } catch (e) { log(`leitura falhou: ${e.message}`); }
+  quadro = (quadro + 1) % 2;
+  desenharTodas();
+}
+
+function conferirIntegracao() {
+  try {
+    integracao = verificar();
+    // Se o Studio foi atualizado e o Node que os hooks usavam sumiu, reinstala com o Node atual.
+    if (!integracao.nodeOk && integracao.hooks > 0) {
+      instalar(PASTA_HOOKS);
+      integracao = verificar();
+      log("integração reinstalada com o Node atual do Studio");
+    }
+  } catch (e) {
+    integracao = { instalado: false, erro: e.message };
+  }
+}
+
+// ---------- toques ----------
+
+const ultimoToque = new Map();
+
+async function tocar(jsn) {
+  const ctx = jsn.context;
+  // O Studio pode mandar "run" e "keydown" para o mesmo toque. Vale só o primeiro.
+  const agora = Date.now();
+  if (agora - (ultimoToque.get(ctx) || 0) < 400) return;
+  ultimoToque.set(ctx, agora);
+
+  const t = garantir(jsn);
+  if (!t) return;
+
+  if (t.tipo === "status") {
+    if (!integracao.instalado && (!estado || estado.sessoes.length === 0)) {
+      $UD.toast("Conecte ao Claude Code na configuração da tecla Status.");
+      return;
+    }
+    if (t.settings.app === "nenhum") return;
+    const escolhido = t.settings.app && t.settings.app !== "auto" ? t.settings.app : estado?.status.app || "Claude";
+    const ok = await ativarApp(escolhido);
+    if (!ok) $UD.showAlert(ctx);
+    return;
+  }
+
+  if (t.tipo === "uso") {
+    t.settings.janela = t.settings.janela === "semana" ? "5h" : "semana";
+    $UD.setSettings(t.settings, ctx);
+    desenhar(ctx, true);
+    return;
+  }
+
+  if (t.tipo === "contexto") {
+    const r = await digitarComando(t.settings.comando || "/compact");
+    if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano para compactar.");
+    else if (r === "sem-suporte") $UD.toast("Compactar pela tecla ainda não funciona neste sistema.");
+    else if (r === "erro") {
+      $UD.showAlert(ctx);
+      $UD.toast("Não consegui digitar. Dê ao Ulanzi Studio acesso em Privacidade e Segurança > Acessibilidade.");
+    }
+  }
+}
+
+// ---------- instâncias ----------
+
+function garantir(jsn) {
+  const ctx = jsn.context;
+  let t = teclas.get(ctx);
+  if (!t) {
+    const tipo = TIPO[jsn.uuid];
+    if (!tipo) return null;
+    t = { tipo, settings: {}, ativo: true, ultimaImagem: null };
+    teclas.set(ctx, t);
+  }
+  if (jsn.param && typeof jsn.param === "object" && Object.keys(jsn.param).length) t.settings = { ...t.settings, ...jsn.param };
+  return t;
+}
+
+$UD.onConnected(() => {
+  conferirIntegracao();
+  atualizar();
+});
+
+$UD.onAdd((jsn) => {
+  const t = garantir(jsn);
+  if (!t) return;
+  t.ativo = true;
+  desenhar(jsn.context, true);
+});
+
+$UD.onParamFromApp((jsn) => { garantir(jsn); desenhar(jsn.context, true); });
+$UD.onParamFromPlugin((jsn) => { garantir(jsn); desenhar(jsn.context, true); });
+$UD.onDidReceiveSettings((jsn) => {
+  const t = garantir(jsn);
+  if (t && jsn.settings && typeof jsn.settings === "object") t.settings = { ...t.settings, ...jsn.settings };
+  desenhar(jsn.context, true);
+});
+
+$UD.onSetActive((jsn) => {
+  const t = garantir(jsn);
+  if (!t) return;
+  t.ativo = !!jsn.active;
+  if (t.ativo) desenhar(jsn.context, true);
+});
+
+$UD.onClear((jsn) => {
+  for (const p of jsn.param || []) teclas.delete(p.context);
+});
+
+$UD.onRun(tocar);
+$UD.onKeyDown(tocar);
+
+// Mensagens da tela de configuração da tecla Status.
+$UD.onSendToPlugin((jsn) => {
+  const pedido = jsn.payload || jsn.param || {};
+  const ctx = jsn.context;
+  const responder = (extra = {}) => $UD.sendToPropertyInspector({ tipo: "integracao", ...verificarSeguro(), ...extra }, ctx);
+  if (pedido.acao === "verificar") return responder();
+  if (pedido.acao === "remover") {
+    try {
+      const r = remover();
+      conferirIntegracao();
+      desenharTodas(true);
+      responder({ mensagem: "removido", backup: r.backup });
+    } catch (e) {
+      responder({ mensagem: "erro", erro: e.message });
+    }
+    return;
+  }
+  if (pedido.acao === "instalar") {
+    try {
+      const r = instalar(PASTA_HOOKS);
+      conferirIntegracao();
+      atualizar();
+      responder({ mensagem: "ok", backup: r.backup });
+      log(`integração instalada; backup: ${r.backup}`);
+    } catch (e) {
+      responder({ mensagem: "erro", erro: e.message });
+    }
+  }
+});
+
+function verificarSeguro() {
+  try { return verificar(); } catch (e) { return { instalado: false, erro: e.message }; }
+}
+
+// ---------- conexão ----------
+
+let tentativas = 0;
+function conectar() {
+  process.argv = [process.argv[0], process.argv[1], ...ARGS];
+  $UD.connect(UUID);
+}
+let reconexao = null;
+$UD.onClose(() => {
+  // O connect da SDK fecha o socket antigo, o que também dispara "close": ignoramos se o atual está vivo.
+  const ws = $UD.websocket;
+  if (reconexao || (ws && (ws.readyState === 0 || ws.readyState === 1))) return;
+  // O Studio costuma encerrar o processo ao fechar; se não, tentamos reconectar com intervalo crescente.
+  const espera = Math.min(30000, 1000 * 2 ** tentativas++);
+  reconexao = setTimeout(() => { reconexao = null; conectar(); }, espera);
+});
+$UD.onError(() => {}); // sem ouvinte, o "error" do EventEmitter derrubaria o processo
+$UD.onConnected(() => { tentativas = 0; });
+
+conectar();
+setInterval(atualizar, 1000);
+setInterval(conferirIntegracao, 60 * 1000);

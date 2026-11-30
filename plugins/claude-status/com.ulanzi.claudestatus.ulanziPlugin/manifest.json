@@ -1,0 +1,58 @@
+{
+  "Author": "Evandro",
+  "Name": "Claude Status",
+  "Description": "Claude Code status, plan usage and context on your keys",
+  "Detail": "Shows on Ulanzi keys whether Claude Code is working, waiting for you or done, how much of the 5-hour and weekly plan limits you have used, and how full the session context is. Setup: add the Status key, open its settings and click Connect to Claude Code (adds hooks and a status line to ~/.claude/settings.json, with a backup). Works with the Claude Code CLI and with local Code sessions of the Claude desktop app.",
+  "Icon": "assets/icons/plugin.png",
+  "Version": "0.1.0",
+  "Category": "Claude Status",
+  "CategoryIcon": "assets/icons/categoria.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "UUID": "com.evandrobm.ulanzi.claudestatus",
+  "URL": "https://github.com/evandrobm/ulanzi",
+  "Actions": [
+    {
+      "Name": "Status",
+      "Icon": "assets/icons/status.png",
+      "UUID": "com.evandrobm.ulanzi.claudestatus.status",
+      "PropertyInspectorPath": "property-inspector/status/inspector.html",
+      "state": 0,
+      "States": [{ "Name": "Status", "Image": "assets/icons/status.png" }],
+      "Tooltip": "Claude Code status. Press to bring the session app to the front",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": ["Keypad"],
+      "Devices": ["D200", "D200H", "D200X"]
+    },
+    {
+      "Name": "Plan usage",
+      "Icon": "assets/icons/uso.png",
+      "UUID": "com.evandrobm.ulanzi.claudestatus.uso",
+      "state": 0,
+      "States": [{ "Name": "Usage", "Image": "assets/icons/uso.png" }],
+      "Tooltip": "5-hour or weekly plan limit. Press to switch",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": ["Keypad"],
+      "Devices": ["D200", "D200H", "D200X"]
+    },
+    {
+      "Name": "Context",
+      "Icon": "assets/icons/contexto.png",
+      "UUID": "com.evandrobm.ulanzi.claudestatus.contexto",
+      "state": 0,
+      "States": [{ "Name": "Context", "Image": "assets/icons/contexto.png" }],
+      "Tooltip": "Context used by the active session. Press to type /compact",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": ["Keypad"],
+      "Devices": ["D200", "D200H", "D200X"]
+    }
+  ],
+  "OS": [
+    { "Platform": "mac", "MinimumVersion": "10.15" },
+    { "Platform": "windows", "MinimumVersion": "10" }
+  ],
+  "Software": { "MinVersion": "3.3.0" }
+}

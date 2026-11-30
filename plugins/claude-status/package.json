@@ -1,0 +1,18 @@
+{
+  "name": "claude-status-dev",
+  "private": true,
+  "type": "module",
+  "description": "Fonte e build do plugin claude-status para o Ulanzi Studio",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node --check com.ulanzi.claudestatus.ulanziPlugin/plugin/app.js && node --check com.ulanzi.claudestatus.ulanziPlugin/hooks/ulanzi-hook.mjs && node --check com.ulanzi.claudestatus.ulanziPlugin/hooks/ulanzi-statusline.mjs",
+    "test": "node --test testes/*.test.mjs",
+    "zip": "node build.mjs --zip"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
