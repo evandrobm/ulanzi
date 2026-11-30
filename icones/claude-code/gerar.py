@@ -134,6 +134,9 @@ G["cowork"] = lambda c: (f'<rect x="32" y="34" width="34" height="26" rx="5" fil
                          + f'<rect x="32" y="70" width="34" height="26" rx="5" fill="none" stroke="{c}" stroke-width="7"/>'
                          + f'<rect x="78" y="70" width="34" height="26" rx="5" fill="{TERRA}" stroke="{TERRA}" stroke-width="7"/>')
 G["code"] = lambda c: linha("M56 36 L32 62 L56 88 M88 36 L112 62 L88 88", c, 9) + linha("M80 32 L64 92", TERRA, 7)
+G["radial"] = lambda c: "".join(
+    f'<path d="M72 60 L{72+38*__import__("math").sin(i*0.7854+0.08):.1f} {60-38*__import__("math").cos(i*0.7854+0.08):.1f} A38 38 0 0 1 {72+38*__import__("math").sin((i+1)*0.7854-0.08):.1f} {60-38*__import__("math").cos((i+1)*0.7854-0.08):.1f} Z" fill="{TERRA if i==1 else c}" opacity="{1 if i==1 else 0.55}"/>'
+    for i in range(8)) + f'<circle cx="72" cy="60" r="16" fill="{FUNDO}"/>'
 G["raio"] = lambda c: linha("M80 28 L48 68 H72 L64 98 L98 54 H74 Z", c, 7)
 
 
@@ -191,6 +194,29 @@ def status(estado):
     borda = TERRA if estado == "esperando" else None
     return tecla(g + texto(rotulo, cor if estado != "esperando" else CREME, tam=15 if len(rotulo) > 8 else 18),
                  fundo=fundo, borda=borda, borda_w=8)
+
+
+def uso(janela, pct, reseta):
+    """Exemplo de tecla ao vivo de limite de uso: janela, % usado, barra e tempo até zerar."""
+    cor = TIJOLO if pct >= 80 else TERRA
+    w = round(104 * pct / 100)
+    return tecla(texto(janela, CINZA, y=34, tam=17, x=20, anchor="start")
+                 + texto(f"{pct}%", CREME, y=78, tam=40)
+                 + f'<rect x="20" y="90" width="104" height="10" rx="5" fill="#3A3733"/>'
+                 + f'<rect x="20" y="90" width="{w}" height="10" rx="5" fill="{cor}"/>'
+                 + texto(f"↺ {reseta}", CINZA, y=128, tam=16, peso=500))
+
+
+def contexto(pct):
+    """Exemplo de tecla ao vivo de contexto da sessão: anel com % usado."""
+    import math
+    a = 2 * math.pi * pct / 100
+    x, y = 72 + 34 * math.sin(a), 60 - 34 * math.cos(a)
+    large = 1 if pct > 50 else 0
+    return tecla(f'<circle cx="72" cy="60" r="34" fill="none" stroke="#3A3733" stroke-width="10"/>'
+                 + f'<path d="M72 26 A34 34 0 {large} 1 {x:.1f} {y:.1f}" fill="none" stroke="{TERRA}" stroke-width="10" stroke-linecap="round"/>'
+                 + texto(f"{pct}%", CREME, y=68, tam=22)
+                 + texto("contexto", CREME, y=126, tam=16))
 
 
 def perfil(rotulo):
@@ -268,6 +294,12 @@ ICONES = {
     # perfis (popup de predefinições)
     "perfil-desktop": perfil("desktop"),
     "perfil-cli": perfil("cli"),
+    # v6: teclas ao vivo (desenhadas pelo plugin; aqui, exemplos)
+    "uso-5h": uso("5h", 42, "1h20"),
+    "uso-semana": uso("sem", 18, "4d"),
+    "uso-contexto": contexto(63),
+    "nav-voltar": navegacao("seta_esq", "voltar"),
+    "comandos-radial": ferramenta("radial", "comandos"),
     # v5: página única
     "falar": controle("mic", "falar"),
     "falar-enviar": controle("mic_enviar", "falar+env"),

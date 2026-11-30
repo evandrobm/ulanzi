@@ -84,6 +84,8 @@ kbd{font:700 14px "JetBrains Mono",monospace;background:#2C2A27;border:1px solid
 .states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .states figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}
 .states svg{width:100%;height:auto;display:block;margin-bottom:4px}
+.radial{max-width:280px;margin:16px auto 0}.radial svg{width:100%;height:auto;display:block}
+.rlist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;font-size:14px;color:var(--mute)}.rlist kbd{font-size:12px;margin-right:6px}
 .pop{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:20;padding:16px}
 .ring{position:relative;width:300px;height:300px;border-radius:24px;background:#2b2a27;border:1px solid var(--line)}
 .ring p{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;color:var(--mute);margin:0}
@@ -194,7 +196,9 @@ function panel(){
       <div class="ph"><div class="big">${ICONS[t.icon]}</div><h2>${esc(t.nome)}</h2></div>
       <div>${kbd(t.atalho)}</div><p class="desc">${esc(t.desc)}</p>
       <div class="tags"><span class="tag ${t.origem}">${t.origem==="plugin"?"Plugin próprio (claude-status)":"Nativo do Ulanzi Studio"}</span>${t.vai!==undefined?'<span class="tag">troca de página</span>':""}</div>${conf(t.confirmar)}`;
-    if (t.origem==="plugin") h += `<div class="states">${ESTADOS.map(([ic,n]) => `<figure>${ICONS[ic]}${esc(n)}</figure>`).join("")}</div>`;
+    if (t.icon.startsWith("status-")) h += `<div class="states">${ESTADOS.map(([ic,n]) => `<figure>${ICONS[ic]}${esc(n)}</figure>`).join("")}</div>`;
+    if (t.extra) h += `<div class="states">${t.extra.map(ic => `<figure>${ICONS[ic]}</figure>`).join("")}</div>`;
+    if (t.radial) h += radial(t.radial);
   } else if (s.t==="w"){
     h = `<p class="where">D200H · tela larga (458×196)</p>
       <div class="ph"><div class="big bigw">${ICONS[v.larga]}</div></div>
@@ -212,6 +216,19 @@ function panel(){
       <div class="tags"><span class="tag nativo">Nativo do Ulanzi Studio</span></div>${conf(d.confirmar)}`;
   }
   $("#panel").innerHTML = h;
+}
+
+function radial(items){
+  const W=300, c=150, R=132, r=64, n=items.length, gap=.035;
+  const pt=(a,rad)=>[(c+rad*Math.sin(a)).toFixed(1),(c-rad*Math.cos(a)).toFixed(1)];
+  let svg = items.map(([nome],i) => {
+    const a0=i*2*Math.PI/n+gap, a1=(i+1)*2*Math.PI/n-gap, am=(a0+a1)/2;
+    const [x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r),[x3,y3]=pt(a0,r),[tx,ty]=pt(am,(R+r)/2);
+    return `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 0 0 ${x3} ${y3} Z" fill="${i%2?"#3A3733":"#44403B"}"/>`
+      + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-family="JetBrains Mono" font-weight="700" font-size="12" fill="#F0EEE6">${esc(nome)}</text>`;
+  }).join("");
+  return `<div class="radial"><svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Menu radial de comandos">${svg}<text x="${c}" y="${c}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#A8A294">8 fatias</text></svg></div>
+    <ul class="rlist">${items.map(([n,d]) => `<li><kbd>${esc(n)}</kbd> ${esc(d)}</li>`).join("")}</ul>`;
 }
 
 function popup(){

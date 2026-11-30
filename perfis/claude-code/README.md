@@ -1,6 +1,6 @@
 # Perfil Claude Code (macOS)
 
-**Status:** v5 em revisão. **Veja o [simulador interativo](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom)**: ele é a forma principal de revisar o perfil. A fonte de cada tecla está em [simulador/dados.py](simulador/dados.py). Ulanzi Studio no Mac: 3.4.16.
+**Status:** v6 em revisão. **Veja o [simulador interativo](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom)**: ele é a forma principal de revisar o perfil. A fonte de cada tecla está em [simulador/dados.py](simulador/dados.py). Ulanzi Studio no Mac: 3.4.16.
 
 ## O que mudou na v5
 
@@ -32,7 +32,7 @@ A troca é automática pelo app em foco. A tela larga (458×196) mostra o fundo 
 ```
  [ Falar ] [ Enviar ] [ Parar ] [ Status ] [ Nova    ]
  [ Chat  ] [ Cowork ] [ Code  ] [ Modo   ] [ Modelo  ]
- [ Print ] [/context] [/usage ] [   tela larga       ]
+ [Comandos] [Uso 5h ] [Contexto] [   tela larga       ]
 ```
 
 | Tecla | Atalho | Observação |
@@ -44,8 +44,15 @@ A troca é automática pelo app em foco. A tela larga (458×196) mostra o fundo 
 | Nova | `Cmd+N` | |
 | Chat / Cowork / Code | `Cmd+1` / `Cmd+2` / `Cmd+3` | **A confirmar:** há relatos de versões em que esses atalhos pararam de funcionar. |
 | Modo / Modelo | `Cmd+Shift+M` / `Cmd+Shift+I` | |
-| Print | `Cmd+Ctrl+Shift+4` | Cola com o botão lateral do D100H. |
-| /context, /usage | digita o comando + Enter | |
+| Comandos | Janela pop-up de funções (menu radial do Studio, 8 fatias) | /compact, /clear, /context, /usage, /code-review, /simplify, /resume, Commit. **A confirmar:** se dá para escolher a fatia com o dial. |
+| Uso 5h (ao vivo) | plugin; toque alterna 5 horas / semana | Lê `rate_limits` da status line do Claude Code. Fica vermelho acima de 80%. |
+| Contexto (ao vivo) | plugin; toque digita /compact | Lê `context_window.used_percentage` da status line. |
+
+O print de área passou para o toque longo do botão lateral esquerdo superior do D100H.
+
+**Tela larga com imagem dinâmica: não dá.** O protocolo de plugins (V3.1) não tem nenhum comando para a tela larga do D200H. O fundo só é escolhido à mão na interface do Studio. Trocar o arquivo por fora seria gambiarra sem garantia, então as informações ao vivo ficam em teclas comuns.
+
+**Plugin pronto para comparar:** o [AgentDeck](https://github.com/puritysb/AgentDeck) (MIT) já está no Marketplace da Ulanzi. Ele mostra status, opções de permissão e limites de uso do Claude Code no D200H, mas depende do daemon do AgentDeck (app de Mac para macOS 26+, ou `npx @agentdeck/setup`). Vale testar antes de construirmos o nosso.
 
 ### Ditado: como configurar (uma vez)
 

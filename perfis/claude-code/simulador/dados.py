@@ -19,6 +19,23 @@ def a(nome, atalho, desc, confirmar=None):
 
 DITADO = "Ctrl+Option+Cmd+D"  # atalho do Ditado do macOS que vamos configurar (Ajustes > Teclado > Ditado > Atalho > Personalizar)
 
+RADIAL = [["/compact", "Compacta o contexto"], ["/clear", "Conversa limpa"], ["/context", "Uso de contexto"], ["/usage", "Uso do plano"],
+          ["/code-review", "Revisa as mudanças"], ["/simplify", "Simplifica o código alterado"], ["/resume", "Retoma uma sessão"], ["Commit", "prompt: faça commit das mudanças"]]
+
+COMANDOS_RADIAL = k("comandos-radial", "Comandos", "abre a Janela pop-up de funções",
+    "Abre o menu radial do Studio na tela com 8 comandos. Você escolhe a fatia e o comando é digitado no prompt. Assim os comandos que você usa de vez em quando ficam a um toque, sem ocupar teclas.",
+    confirmar="Ver se dá para escolher a fatia girando o dial do D100H, ou só com o mouse.")
+COMANDOS_RADIAL["radial"] = RADIAL
+
+USO = k("uso-5h", "Uso do plano (ao vivo)", "toque: alterna 5 horas / semana",
+    "Mostra sempre quanto do limite de 5 horas já foi usado e em quanto tempo ele zera. Um toque troca para o limite semanal. Fica vermelho acima de 80%.",
+    "plugin", confirmar="Os números vêm da status line do Claude Code (rate_limits). Testar se o app desktop também roda a status line; no CLI ela funciona.")
+USO["extra"] = ["uso-5h", "uso-semana"]
+
+CONTEXTO = k("uso-contexto", "Contexto da sessão (ao vivo)", "toque: digita /compact",
+    "Anel com quanto do contexto da sessão ativa já foi usado. Quando estiver cheio, um toque compacta.",
+    "plugin", confirmar="Mesmo dado da status line (context_window.used_percentage).")
+
 STATUS = k("status-trabalhando", "Status do Claude", "toque: traz a sessão para a frente",
            "Mostra em tempo real se o Claude está trabalhando, esperando você (permissão ou pergunta), pronto, compactando, com erro ou sem sessão. Com várias sessões, mostra quantas esperam você.",
            "plugin")
@@ -40,9 +57,9 @@ DESKTOP = {
         k("modo-code", "Code", "Cmd+3", "Vai para a aba Code.", confirmar="Testar Cmd+3 na sua versão do app."),
         k("modo", "Modo de permissão", "Cmd+Shift+M", "Abre o menu de modo: Manual, Aceitar edições, Plano, Auto. Gire o dial apertado para escolher."),
         k("modelo", "Modelo", "Cmd+Shift+I", "Abre o menu de modelo."),
-        k("print", "Print de área", "Cmd+Ctrl+Shift+4", "Seleciona uma área da tela e copia. Depois é só colar no prompt (botão lateral do D100H)."),
-        k("cmd-context", "/context", "digita /context + Enter", "Mostra quanto do contexto da sessão já foi usado."),
-        k("cmd-usage", "/usage", "digita /usage + Enter", "Mostra o uso do plano e os limites."),
+        COMANDOS_RADIAL,
+        USO,
+        CONTEXTO,
     ]}],
     "dial": {
         "girar": a("Girar", "↻ Cmd+Shift+]   ↺ Cmd+Shift+[", "Passa para a próxima sessão ou volta para a anterior."),
@@ -57,7 +74,7 @@ DESKTOP = {
         "tr": b(a("Modo", "Cmd+Shift+M", "Menu de modo de permissão."), a("Modelo", "Cmd+Shift+I", "Menu de modelo.")),
         "ls": b(a("Colar", "Cmd+V", "Cola texto ou o print no prompt."), a("Print de área", "Cmd+Ctrl+Shift+4", "Captura uma área para colar depois.")),
         "li": b(a("Code", "Cmd+3", "Vai para a aba Code."), a("Chat", "Cmd+1", "Vai para a aba Chat.")),
-        "rs": b(a("/context", "digita /context", "Uso de contexto da sessão."), a("/usage", "digita /usage", "Uso do plano.")),
+        "rs": b(a("Comandos", "Janela pop-up de funções", "Abre o menu radial com os 8 comandos."), a("/compact", "digita /compact", "Compacta o contexto.")),
         "ri": b(a("Nova sessão", "Cmd+N", "Abre uma sessão nova."), a("Chat lateral", "Cmd+;", "Pergunta rápida ao lado, sem desviar a sessão.")),
     },
 }
@@ -79,9 +96,9 @@ CLI = {
         k("nao", "Não", "Esc", "Recusa o pedido de permissão."),
         k("modo", "Modo de permissão", "Shift+Tab", "Alterna Manual, Aceitar edições, Plano e Auto a cada toque."),
         k("modelo", "Modelo", "Option+P", "Troca de modelo sem apagar o prompt.", confirmar="Ver se o Warp entrega Option+P ao Claude Code."),
-        k("colar", "Colar imagem", "Ctrl+V", "Cola uma imagem da área de transferência no prompt."),
-        k("cmd-context", "/context", "digita /context + Enter", "Uso de contexto da sessão."),
-        k("cmd-usage", "/usage", "digita /usage + Enter", "Uso do plano."),
+        COMANDOS_RADIAL,
+        USO,
+        CONTEXTO,
     ]}],
     "dial": {
         "girar": a("Girar", "↓ / ↑", "Anda pelas opções de permissão, pelo menu / e pelo histórico de prompts."),
