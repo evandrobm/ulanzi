@@ -1,6 +1,6 @@
 # Perfil Claude Code (macOS)
 
-**Status:** plano v3 para revisão (revisado com a skill oficial da Ulanzi). Nada foi construído ainda (ícones finais, perfil exportado ou plugin).
+**Status:** plano em revisão final, com [simulador interativo](simulador/README.md). Ícones em rascunho. Ulanzi Studio no Mac: **3.4.16**.
 
 O perfil tem duas variantes, e o Ulanzi Studio troca entre elas sozinho pelo app em foco:
 
@@ -18,7 +18,7 @@ Comandos `/` e prompts são digitados com a ação nativa de texto + Enter, e s�
 
 ## Os aparelhos
 
-**D200H:** 13 teclas quadradas com tela e uma tela larga que ocupa o espaço de duas teclas. Assumo uma grade de 3 linhas × 5, com a tela larga no fim da última linha:
+**D200H:** 13 teclas quadradas com tela e uma tela larga de 458×196 px que ocupa o espaço de duas teclas, no fim da última linha (confirmado no Ulanzi Studio):
 
 ```
  [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ]
@@ -47,13 +47,19 @@ O painel que fica aberto enquanto você trabalha.
 | 7 | Diff | `Cmd+Shift+D` | Nativo |
 | 8 | Terminal | ``Ctrl+` `` | Nativo |
 | 9 | Navegador | `Cmd+Shift+B` | Nativo |
-| 10 | Chat lateral | `Cmd+;` | Nativo |
+| 10 | **Status do Claude** | trabalhando / esperando você / pronto | Plugin próprio |
 | 11 | Print de área | `Cmd+Ctrl+Shift+4` (vai para a área de transferência) | Nativo |
 | 12 | Colar no prompt | `Cmd+V` | Nativo |
 | 13 | ▶ Comandos | página 2 | Nativo |
-| Tela larga | Relógio / CPU (nativo do Studio) | | Nativo |
+| Tela larga | Fundo do perfil + hora; tocar abre o popup de predefinições | | Nativo |
 
-**Onde fica o status:** o protocolo de plugins da Ulanzi (V3.1) não tem nenhum comando para desenhar na tela larga do D200H; layout de tela só existe para o D200X. Então o status do Claude vai para uma tecla comum, e a tecla 13 (▶ Comandos) passa para a tela larga **se o Studio deixar arrastar uma ação para ela (confirmar)**. Se não deixar, a tecla 10 (Chat lateral) vira Status e o chat lateral vai para o toque longo de um botão do D100H, que já está assim.
+O chat lateral (`Cmd+;`) sai do D200H e fica no toque longo do botão do topo-centro do D100H.
+
+**Tela larga.** Ela não aceita ações nem desenho de plugin, mas aceita uma **imagem de fundo (458×196)** sobreposta por um modo de exibição: hora, data/hora/dia, hora e dia, hora e data, tempo, CPU+RAM+GPU ou fundo sólido. Tocar nela abre o **popup de predefinições**, um seletor radial de perfis. O plano usa as duas coisas:
+
+- **Fundo com a identidade do perfil**: grafite com o motivo `>▌` em terracota e o nome do perfil (`claude code · desktop`, `claude code · cli`) do lado esquerdo, deixando o lado direito livre para a hora. Modo de exibição: "Hora do mostrador". Assim você sabe de relance qual perfil está ativo.
+- **Popup de predefinições como troca manual de perfil**: a troca automática pelo app em foco continua, e o popup serve para forçar Desktop, CLI ou outros perfis futuros. No popup, cada perfil aparece com o ícone dele, então o ícone de perfil entra na lista de ícones.
+- **A confirmar:** se o fundo pode mudar por página (Sessão / Comandos / Prompts) ou só por perfil. Se puder, cada página ganha o nome dela no fundo.
 
 O fluxo de print fica: tecla 11, seleciona a área, tecla 12. Dois toques e a imagem está no prompt.
 
@@ -74,7 +80,7 @@ O fluxo de print fica: tecla 11, seleciona a área, tecla 12. Dois toques e a im
 | 11 | Atalhos do app | `Cmd+/` | Nativo |
 | 12 | ◀ Sessão | página 1 | Nativo |
 | 13 | ▶ Prompts | página 3 | Nativo |
-| Tela larga | Relógio / CPU (ou ▶ navegação, ver página 1) | | Nativo |
+| Tela larga | Fundo do perfil + hora; popup de predefinições | | Nativo |
 
 ### D200H, página 3: Prompts favoritos
 
@@ -94,7 +100,7 @@ Dez teclas para os prompts que você repete no dia a dia. Sugestões iniciais pa
 | 11 | livre |
 | 12 | ◀ Comandos |
 | 13 | ◀◀ Sessão |
-| Tela larga | Relógio / CPU |
+| Tela larga | Fundo do perfil + hora; popup de predefinições |
 
 ### D100H: app desktop
 
@@ -146,7 +152,7 @@ Mesmo perfil vinculado aos dois apps. No Warp, o Claude Code recebe as teclas di
 | 11 | Colar imagem | `Ctrl+V` |
 | 12 | **Status** (plugin; a transcrição fica no D100H) | Plugin próprio |
 | 13 | ▶ Comandos | página 2 (a mesma lista de comandos `/` da variante desktop) |
-| Tela larga | Relógio / CPU |
+| Tela larga | Fundo do perfil + hora; popup de predefinições |
 
 ### D100H: CLI
 
@@ -183,11 +189,15 @@ Por isso o plugin terá duas fontes, com a mesma tela:
 | Status | toque traz o app/terminal da sessão para a frente | não usa | ícone 196×196 desenhado na hora com `setImage`: trabalhando (terracota animado), esperando você (terracota piscando), pronto (creme), compactando, erro, sem sessão (cinza); título com nome da sessão e quantas esperam você | qual app trazer para frente (Claude desktop, Warp, Terminal) |
 | Sessões (fase 2) | toque abre a sessão escolhida | girar escolhe entre as sessões abertas | nome da sessão e estado | não precisa |
 
+**Versão do Studio:** o seu é 3.4.16, então podemos usar os comandos novos do protocolo V3.1 (`setImage`, `setTitle`, `setState`, exigem 3.3.0). O manifest declara `Software.MinVersion: "3.3.0"`.
+
 **Regras do protocolo que seguimos:** no máximo 2 estados declarados por ação (o resto é imagem dinâmica), ícones PNG 196×196, `Devices: ["D200", "D200H", "D200X"]` (mais `Dial` para a ação Sessões), Node.js 20.12.2, versão mínima do Studio conforme os recursos usados.
 
 **Multiplataforma:** Node.js com os hooks também em Node (não Bash), então o mesmo plugin roda no Windows.
 
 **Como vamos construir:** a skill oficial está copiada neste repositório em `.claude/skills/ulanzi-plugin/` (licença MIT). Abrindo o Claude Code na pasta do repositório, ela carrega sozinha e traz o protocolo completo, o validador (`scripts/validate_plugin.py`) e o passo a passo de instalação local por link simbólico em `~/Library/Application Support/Ulanzi/UlanziDeck/Plugins/`. O teste final precisa rodar no seu Mac, com o Studio aberto.
+
+**Referência de plugin Ulanzi bem feito:** [buzs/ulanzi-spotify-enhanced](https://github.com/buzs/ulanzi-spotify-enhanced): Node.js, ícone desenhado na hora com capa e título, dial navegando por playlists (o mesmo padrão da nossa ação Sessões), guia de configuração embutido e tradução pt_BR.
 
 **Referências** (Stream Deck, mesma ideia): [JulienCr/streamdeck-claude](https://github.com/JulienCr/streamdeck-claude), [saeedkolivand/claude-usage-streamdeck-plugin](https://github.com/saeedkolivand/claude-usage-streamdeck-plugin).
 
@@ -201,7 +211,7 @@ Veja [icones/ESTILO.md](icones/ESTILO.md) e a prévia em [icones/amostras/previa
 
 ## Ordem de construção (depois da sua aprovação)
 
-1. Ícones da variante desktop (3 páginas + rótulos do D100), SVG e PNG 196×196.
+1. Ícones da variante desktop (3 páginas + rótulos do D100), SVG e PNG 196×196, mais o fundo da tela larga (458×196) e o ícone do perfil para o popup.
 2. Montar o perfil desktop no Ulanzi Studio e exportar para `macos/`.
 3. Plugin `claude-status` com os hooks.
 4. Variante CLI (Warp e Terminal).
