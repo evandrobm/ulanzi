@@ -1,6 +1,6 @@
 # Perfil Claude Code (macOS)
 
-**Status:** plano v2 para revisão. Nada foi construído ainda (ícones finais, perfil exportado ou plugin).
+**Status:** plano v3 para revisão (revisado com a skill oficial da Ulanzi). Nada foi construído ainda (ícones finais, perfil exportado ou plugin).
 
 O perfil tem duas variantes, e o Ulanzi Studio troca entre elas sozinho pelo app em foco:
 
@@ -51,7 +51,9 @@ O painel que fica aberto enquanto você trabalha.
 | 11 | Print de área | `Cmd+Ctrl+Shift+4` (vai para a área de transferência) | Nativo |
 | 12 | Colar no prompt | `Cmd+V` | Nativo |
 | 13 | ▶ Comandos | página 2 | Nativo |
-| Tela larga | **Status do Claude** | trabalhando / esperando você / pronto, nome da sessão, contexto usado | Plugin próprio **(confirmar se o Studio deixa plugin usar a tela larga; se não, o status vai para uma tecla e a tela larga fica com relógio/CPU nativos)** |
+| Tela larga | Relógio / CPU (nativo do Studio) | | Nativo |
+
+**Onde fica o status:** o protocolo de plugins da Ulanzi (V3.1) não tem nenhum comando para desenhar na tela larga do D200H; layout de tela só existe para o D200X. Então o status do Claude vai para uma tecla comum, e a tecla 13 (▶ Comandos) passa para a tela larga **se o Studio deixar arrastar uma ação para ela (confirmar)**. Se não deixar, a tecla 10 (Chat lateral) vira Status e o chat lateral vai para o toque longo de um botão do D100H, que já está assim.
 
 O fluxo de print fica: tecla 11, seleciona a área, tecla 12. Dois toques e a imagem está no prompt.
 
@@ -72,7 +74,7 @@ O fluxo de print fica: tecla 11, seleciona a área, tecla 12. Dois toques e a im
 | 11 | Atalhos do app | `Cmd+/` | Nativo |
 | 12 | ◀ Sessão | página 1 | Nativo |
 | 13 | ▶ Prompts | página 3 | Nativo |
-| Tela larga | Status | (igual à página 1) | Plugin próprio |
+| Tela larga | Relógio / CPU (ou ▶ navegação, ver página 1) | | Nativo |
 
 ### D200H, página 3: Prompts favoritos
 
@@ -92,7 +94,7 @@ Dez teclas para os prompts que você repete no dia a dia. Sugestões iniciais pa
 | 11 | livre |
 | 12 | ◀ Comandos |
 | 13 | ◀◀ Sessão |
-| Tela larga | Status |
+| Tela larga | Relógio / CPU |
 
 ### D100H: app desktop
 
@@ -142,9 +144,9 @@ Mesmo perfil vinculado aos dois apps. No Warp, o Claude Code recebe as teclas di
 | 9 | Segundo plano | `Ctrl+B` |
 | 10 | Editor externo | `Ctrl+G` |
 | 11 | Colar imagem | `Ctrl+V` |
-| 12 | Transcrição | `Ctrl+O` |
+| 12 | **Status** (plugin; a transcrição fica no D100H) | Plugin próprio |
 | 13 | ▶ Comandos | página 2 (a mesma lista de comandos `/` da variante desktop) |
-| Tela larga | Status | Plugin próprio |
+| Tela larga | Relógio / CPU |
 
 ### D100H: CLI
 
@@ -167,21 +169,29 @@ Mesmo perfil vinculado aos dois apps. No Warp, o Claude Code recebe as teclas di
 
 É a única peça que os recursos nativos não cobrem, e a que mais economiza tempo: você para de olhar a tela para saber se o Claude está esperando você.
 
-**Como funciona:**
+**Novidade da skill da Ulanzi:** o Ulanzi Studio 3.2+ já tem um monitor nativo de agentes de IA (`claude-code` e `codex`). Ele instala hooks no Claude Code e entrega aos plugins o estado de cada sessão: `idle`, `thinking`, `working`, `attention` (terminou e quer você), `notification` (esperando permissão), `error`, `sleeping`, `sweeping` (compactando), com título, modelo e lista de projetos e sessões. **Porém, hoje isso só é liberado quando um Ulanzi AU05 (Vibe Key) está conectado**, e você não tem um.
 
-1. Hooks do Claude Code (`UserPromptSubmit`, `PreToolUse`, `Notification`, `Stop`) rodam um script curto que grava o estado em `~/.claude/ulanzi/status.json`. Os hooks ficam em `~/.claude/settings.json`, que vale tanto para o CLI quanto para as sessões locais do app desktop.
-2. O plugin (Node.js) observa esse arquivo e desenha o status na tela larga do D200H (ou numa tecla).
-3. Estados:
-   - **Trabalhando**: terracota animado.
-   - **Esperando você** (permissão ou pergunta): terracota piscando.
-   - **Pronto**: creme, com o tempo desde o fim.
-   - **Sem sessão**: cinza.
-4. Com várias sessões abertas, mostra quantas estão esperando você.
-5. Tocar o status traz o app ou o terminal da sessão para a frente.
+Por isso o plugin terá duas fontes, com a mesma tela:
 
-**Multiplataforma:** Node.js 20, com os hooks em script Node (não Bash), então o mesmo plugin roda no Windows.
+1. **Monitor nativo do Studio**, quando estiver disponível (assinatura `subscribeAiAgentState`). Vale para o dia em que a Ulanzi liberar sem o AU05.
+2. **Nossos hooks**, enquanto isso: hooks do Claude Code em `~/.claude/settings.json` (vale para o CLI e para as sessões locais do app desktop) gravam o estado em `~/.claude/ulanzi/status.json`, usando os mesmos nomes de estado do monitor nativo.
+
+**Ações do plugin:**
+
+| Ação | Tecla | Dial | Visual | Configuração |
+| --- | --- | --- | --- | --- |
+| Status | toque traz o app/terminal da sessão para a frente | não usa | ícone 196×196 desenhado na hora com `setImage`: trabalhando (terracota animado), esperando você (terracota piscando), pronto (creme), compactando, erro, sem sessão (cinza); título com nome da sessão e quantas esperam você | qual app trazer para frente (Claude desktop, Warp, Terminal) |
+| Sessões (fase 2) | toque abre a sessão escolhida | girar escolhe entre as sessões abertas | nome da sessão e estado | não precisa |
+
+**Regras do protocolo que seguimos:** no máximo 2 estados declarados por ação (o resto é imagem dinâmica), ícones PNG 196×196, `Devices: ["D200", "D200H", "D200X"]` (mais `Dial` para a ação Sessões), Node.js 20.12.2, versão mínima do Studio conforme os recursos usados.
+
+**Multiplataforma:** Node.js com os hooks também em Node (não Bash), então o mesmo plugin roda no Windows.
+
+**Como vamos construir:** a skill oficial está copiada neste repositório em `.claude/skills/ulanzi-plugin/` (licença MIT). Abrindo o Claude Code na pasta do repositório, ela carrega sozinha e traz o protocolo completo, o validador (`scripts/validate_plugin.py`) e o passo a passo de instalação local por link simbólico em `~/Library/Application Support/Ulanzi/UlanziDeck/Plugins/`. O teste final precisa rodar no seu Mac, com o Studio aberto.
 
 **Referências** (Stream Deck, mesma ideia): [JulienCr/streamdeck-claude](https://github.com/JulienCr/streamdeck-claude), [saeedkolivand/claude-usage-streamdeck-plugin](https://github.com/saeedkolivand/claude-usage-streamdeck-plugin).
+
+Depois de pronto, dá para publicar o plugin na loja da Ulanzi ([UGC](https://ugc.ulanzistudio.com/)).
 
 ---
 
@@ -191,7 +201,7 @@ Veja [icones/ESTILO.md](icones/ESTILO.md) e a prévia em [icones/amostras/previa
 
 ## Ordem de construção (depois da sua aprovação)
 
-1. Ícones da variante desktop (3 páginas + rótulos do D100), SVG e PNG.
+1. Ícones da variante desktop (3 páginas + rótulos do D100), SVG e PNG 196×196.
 2. Montar o perfil desktop no Ulanzi Studio e exportar para `macos/`.
 3. Plugin `claude-status` com os hooks.
 4. Variante CLI (Warp e Terminal).

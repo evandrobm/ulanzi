@@ -34,7 +34,7 @@ Proposta para revisão. Inspirado no visual do Claude Code (terminal escuro, lar
 ## Técnica
 
 - Fonte de verdade em **SVG**, 144×144 de área útil com cantos arredondados de 24.
-- Exporta PNG **196×196** para o Ulanzi Studio (tamanho a confirmar na versão instalada).
+- Exporta PNG **196×196** para o Ulanzi Studio (tamanho recomendado pela skill oficial da Ulanzi).
 - Glifos de traço com 9 px, pontas arredondadas, sem preenchimento.
 - Texto em **JetBrains Mono** (livre, OFL), convertido em contorno no SVG final.
 - Estados animados do status como GIF curto (8 a 12 quadros).

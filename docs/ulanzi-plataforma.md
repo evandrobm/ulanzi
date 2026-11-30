@@ -35,6 +35,20 @@ Repositório oficial: <https://github.com/UlanziTechnology/UlanziDeckPlugin-SDK>
 
 O modelo é muito parecido com o SDK do Stream Deck (Elgato), então plugins de Stream Deck servem de referência para port.
 
+## Skill oficial da Ulanzi para gerar plugins
+
+Copiada em `.claude/skills/ulanzi-plugin/` (origem: <https://github.com/UlanziTechnology/ulanzi-plugin-skill/tree/skill>, commit `c7636b6`, licença MIT; as imagens em `assets/devices/` têm licença própria, limitada a desenvolver e divulgar plugins Ulanzi). O Claude Code carrega a skill sozinho quando aberto na pasta do repositório.
+
+O que ela acrescenta ao SDK:
+
+- **Protocolo V3.1.0** (Studio 3.3.0+): comandos `setState`, `setImage`, `setTitle`; campos `Description`, `Detail`, `Banner` para a loja; `Software.MinVersion` para versão mínima do Studio.
+- **Monitor nativo de agentes de IA** (Studio 3.2.0+): o Studio instala hooks no Claude Code e no Codex e avisa os plugins do estado de cada sessão (`idle`, `thinking`, `working`, `attention`, `notification`, `error`, `sleeping`, `sweeping`), além de listar projetos e sessões. **Hoje só funciona com um Ulanzi AU05 (Vibe Key) conectado.**
+- Regras: no máximo 2 estados por ação; estados extras viram imagem dinâmica (`setImage` com `isDefault: false`). Ícones PNG 196×196. Para ações de teclado, `Devices: ["D200", "D200H", "D200X"]` por padrão. Node.js 20.12.2.
+- **Tela larga do D200H:** o protocolo não tem comando para desenhar nela. Layout de tela só existe para o dial do D200X (126×140).
+- Validador estático: `python3 .claude/skills/ulanzi-plugin/scripts/validate_plugin.py <plugin> --strict-icons`.
+- Instalação para desenvolvimento: link simbólico da pasta do plugin em `~/Library/Application Support/Ulanzi/UlanziDeck/Plugins/` (macOS) ou junction em `%APPDATA%\Ulanzi\UlanziDeck\Plugins\` (Windows).
+- Publicação: loja comunitária [Ulanzi UGC](https://ugc.ulanzistudio.com/).
+
 ## Fontes
 
 - SDK: <https://github.com/UlanziTechnology/UlanziDeckPlugin-SDK>
