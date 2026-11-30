@@ -1,158 +1,198 @@
 # Perfil Claude Code (macOS)
 
-**Status:** plano para revisão. Nada foi construído ainda (ícones finais, perfil exportado ou plugin).
+**Status:** plano v2 para revisão. Nada foi construído ainda (ícones finais, perfil exportado ou plugin).
 
-O perfil cobre os dois jeitos de usar o Claude Code no Mac:
+O perfil tem duas variantes, e o Ulanzi Studio troca entre elas sozinho pelo app em foco:
 
-- **CLI** no terminal (perfil principal, troca automática quando o terminal está em foco).
-- **App desktop** (aba Code do Claude), com um perfil irmão menor, porque os atalhos são outros.
+| Variante | Quando ativa | Papel |
+| --- | --- | --- |
+| **App desktop** (aba Code do app Claude) | app Claude em foco | **Principal** |
+| **CLI** | Warp ou Terminal em foco | Secundária |
 
 Legenda da coluna "Origem":
 
 - **Nativo**: ação do Ulanzi Studio (atalho de teclado, digitar texto, multi-ação, trocar página).
-- **Plugin próprio**: precisa do plugin `claude-status` descrito no fim.
+- **Plugin próprio**: precisa do plugin `claude-status`, descrito no fim.
 
-> Atalhos de texto como `/compact` são enviados com a ação nativa de digitar texto + Enter. Se o campo já tiver texto, o comando entra no meio dele; por isso as teclas de comando começam com `Ctrl+U` (apaga a linha) numa multi-ação.
+Comandos `/` e prompts são digitados com a ação nativa de texto + Enter, e só funcionam com o cursor na caixa de prompt.
 
----
+## Os aparelhos
 
-## D200H: CLI (13 teclas, 3 páginas)
+**D200H:** 13 teclas quadradas com tela e uma tela larga que ocupa o espaço de duas teclas. Assumo uma grade de 3 linhas × 5, com a tela larga no fim da última linha:
 
-Ideia: a **página 1** é o "painel de controle" que fica sempre visível enquanto o Claude trabalha. As outras páginas são comandos que você usa algumas vezes por sessão. A última tecla de cada página fica fixa como navegação.
+```
+ [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ]
+ [ 6 ] [ 7 ] [ 8 ] [ 9 ] [10 ]
+ [11 ] [12 ] [13 ] [ tela larga ]
+```
 
-### Página 1: Controle
-
-| # | Tecla | Atalho / ação | Origem | Por quê |
-| --- | --- | --- | --- | --- |
-| 1 | **Status** | mostra: trabalhando, esperando você, pronto; contexto usado | Plugin próprio | Saber de relance se o Claude parou para pedir permissão |
-| 2 | Parar | `Esc` | Nativo | Interromper e corrigir o rumo sem perder o trabalho |
-| 3 | Rewind | `Esc` `Esc` (multi-ação) | Nativo | Voltar a um ponto anterior do código e da conversa |
-| 4 | Modo | `Shift+Tab` | Nativo | Alternar manual, aceitar edições, plano, auto |
-| 5 | Plano | `/plan` + Enter | Nativo | Entrar direto em modo plano |
-| 6 | Sim | `1` | Nativo | Aprovar o pedido de permissão em foco |
-| 7 | Sim, sempre | `2` | Nativo | Aprovar e não perguntar de novo nesta sessão |
-| 8 | Não | `Esc` | Nativo | Recusar a permissão |
-| 9 | Segundo plano | `Ctrl+B` | Nativo | Mandar um comando longo ou agente para o fundo |
-| 10 | Editor | `Ctrl+G` | Nativo | Escrever prompt longo no editor de texto |
-| 11 | Colar imagem | `Ctrl+V` | Nativo | Colar print direto no prompt |
-| 12 | Ditado | segurar `Space` | Nativo **(confirmar)** ou plugin | Falar o prompt. Se o Studio não segurar a tecla, uso `/voice tap` e a tecla vira um toque |
-| 13 | ▶ Comandos | ir para página 2 | Nativo | Navegação |
-
-### Página 2: Comandos de sessão
-
-| # | Tecla | Ação | Origem |
-| --- | --- | --- | --- |
-| 1 | Status | (igual à página 1) | Plugin próprio |
-| 2 | Compactar | `/compact` | Nativo |
-| 3 | Limpar | `/clear` | Nativo |
-| 4 | Contexto | `/context` | Nativo |
-| 5 | Uso | `/usage` | Nativo |
-| 6 | Retomar | `/resume` | Nativo |
-| 7 | Modelo | `Option+P` | Nativo |
-| 8 | Esforço | `/effort` | Nativo |
-| 9 | Transcrição | `Ctrl+O` | Nativo |
-| 10 | Tarefas | `Ctrl+T` | Nativo |
-| 11 | Guardar prompt | `Ctrl+S` | Nativo |
-| 12 | ◀ Controle | página 1 | Nativo |
-| 13 | ▶ Código | página 3 | Nativo |
-
-### Página 3: Código e Git
-
-| # | Tecla | Ação | Origem |
-| --- | --- | --- | --- |
-| 1 | Status | (igual à página 1) | Plugin próprio |
-| 2 | Diff | `/diff` | Nativo |
-| 3 | Revisar | `/code-review` | Nativo |
-| 4 | Simplificar | `/simplify` | Nativo |
-| 5 | Segurança | `/security-review` | Nativo |
-| 6 | Commit | texto: `faça commit das mudanças com uma boa mensagem` | Nativo |
-| 7 | Comentários PR | `/pr-comments` | Nativo |
-| 8 | Shell | `!` (entra no modo shell) | Nativo |
-| 9 | Init | `/init` | Nativo |
-| 10 | Memória | `/memory` | Nativo |
-| 11 | MCP | `/mcp` | Nativo |
-| 12 | ◀ Comandos | página 2 | Nativo |
-| 13 | Nova sessão | multi-ação: `Ctrl+C` `Ctrl+C`, digita `claude` + Enter | Nativo |
-
-As teclas de texto (Commit e afins) são o lugar natural para os seus prompts recorrentes. Vale a gente montar essa lista juntos depois de uma semana de uso.
+**D100H** (manual oficial): dial com **girar, pressionar e pressionar+girar**. São 7 botões: 3 no topo (esquerdo, centro, direito) e 2 de cada lado (superior e inferior). Cada botão aceita **toque curto e toque longo**, e qualquer botão segurado + girar o dial forma uma **combinação**. Isso dá 14 ações nos botões, mais 3 no dial e mais os combos.
 
 ---
 
-## D100: CLI
+## Variante principal: app desktop
 
-O dial vira o **navegador de menus e permissões** do Claude Code, que é onde mais se perde tempo com teclado.
+### D200H, página 1: Sessão
 
-| Gesto | Ação | Origem | Uso |
+O painel que fica aberto enquanto você trabalha.
+
+| Tecla | Função | Atalho | Origem |
 | --- | --- | --- | --- |
-| Girar ↻ / ↺ | `↓` / `↑` | Nativo | Andar nas opções de permissão, no menu `/`, no rewind e no histórico de prompts |
-| Pressionar | `Enter` | Nativo | Confirmar a opção escolhida |
-| Segurar + girar ↻ | `Shift+Tab` | Nativo | Trocar o modo de permissão girando |
-| Segurar + girar ↺ | `Option+P` | Nativo | Abrir troca de modelo |
-| Botão 1 | `Esc` (parar) | Nativo | Interromper sem tirar a mão do dial |
-| Botão 2 | Ditado (segurar `Space`) | Nativo **(confirmar)** | Falar o prompt |
-| Botão 3 | `Ctrl+O` | Nativo | Abrir e fechar a transcrição |
+| 1 | Parar | `Esc` | Nativo |
+| 2 | Nova sessão | `Cmd+N` | Nativo |
+| 3 | Modo de permissão | `Cmd+Shift+M` | Nativo |
+| 4 | Modelo | `Cmd+Shift+I` | Nativo |
+| 5 | Esforço | `Cmd+Shift+E` | Nativo |
+| 6 | Plano | digita `/plan` + Enter | Nativo |
+| 7 | Diff | `Cmd+Shift+D` | Nativo |
+| 8 | Terminal | ``Ctrl+` `` | Nativo |
+| 9 | Navegador | `Cmd+Shift+B` | Nativo |
+| 10 | Chat lateral | `Cmd+;` | Nativo |
+| 11 | Print de área | `Cmd+Ctrl+Shift+4` (vai para a área de transferência) | Nativo |
+| 12 | Colar no prompt | `Cmd+V` | Nativo |
+| 13 | ▶ Comandos | página 2 | Nativo |
+| Tela larga | **Status do Claude** | trabalhando / esperando você / pronto, nome da sessão, contexto usado | Plugin próprio **(confirmar se o Studio deixa plugin usar a tela larga; se não, o status vai para uma tecla e a tela larga fica com relógio/CPU nativos)** |
 
-Se o D100 tiver 7 botões em vez de 3, os 4 extras ficam com: Rewind (`Esc Esc`), Segundo plano (`Ctrl+B`), Colar imagem (`Ctrl+V`) e `/compact`.
+O fluxo de print fica: tecla 11, seleciona a área, tecla 12. Dois toques e a imagem está no prompt.
 
----
+### D200H, página 2: Comandos
 
-## Perfil irmão: app desktop (aba Code)
+| Tecla | Função | Ação | Origem |
+| --- | --- | --- | --- |
+| 1 | Compactar | `/compact` | Nativo |
+| 2 | Contexto | `/context` | Nativo |
+| 3 | Uso | `/usage` | Nativo |
+| 4 | Revisar código | `/code-review` | Nativo |
+| 5 | Simplificar | `/simplify` | Nativo |
+| 6 | Segurança | `/security-review` | Nativo |
+| 7 | Commit | prompt: `faça commit das mudanças com uma boa mensagem` | Nativo |
+| 8 | Abrir PR | prompt: `faça push e abra um pull request` | Nativo |
+| 9 | Comentários do PR | `/pr-comments` | Nativo |
+| 10 | Init | `/init` | Nativo |
+| 11 | Atalhos do app | `Cmd+/` | Nativo |
+| 12 | ◀ Sessão | página 1 | Nativo |
+| 13 | ▶ Prompts | página 3 | Nativo |
+| Tela larga | Status | (igual à página 1) | Plugin próprio |
 
-Troca automática quando o app Claude está em foco. Atalhos tirados da documentação oficial do app.
+### D200H, página 3: Prompts favoritos
 
-**D200H (1 página):**
+Dez teclas para os prompts que você repete no dia a dia. Sugestões iniciais para ajustarmos depois de uma semana de uso:
 
-| # | Tecla | Atalho |
+| Tecla | Prompt |
+| --- | --- |
+| 1 | `explique o que este código faz` |
+| 2 | `rode os testes e corrija o que falhar` |
+| 3 | `escreva testes para o que você acabou de mudar` |
+| 4 | `revise o diff atual e aponte problemas` |
+| 5 | `continue` |
+| 6 | `mostre o plano antes de mexer no código` |
+| 7 | `resuma o que foi feito nesta sessão` |
+| 8 | `atualize a documentação afetada` |
+| 9–10 | livres |
+| 11 | livre |
+| 12 | ◀ Comandos |
+| 13 | ◀◀ Sessão |
+| Tela larga | Status |
+
+### D100H: app desktop
+
+O dial cuida da navegação, e os botões ficam com o que você aperta sem olhar.
+
+**Dial**
+
+| Gesto | Função | Atalho |
 | --- | --- | --- |
-| 1 | Status | plugin (quando o app expuser hooks iguais ao CLI) |
-| 2 | Parar | `Esc` |
-| 3 | Nova sessão | `Cmd+N` |
-| 4 | Fechar sessão | `Cmd+W` |
-| 5 | Modo | `Cmd+Shift+M` |
-| 6 | Modelo | `Cmd+Shift+I` |
-| 7 | Esforço | `Cmd+Shift+E` |
-| 8 | Diff | `Cmd+Shift+D` |
-| 9 | Terminal | ``Ctrl+` `` |
-| 10 | Navegador | `Cmd+Shift+B` |
-| 11 | Chat lateral | `Cmd+;` |
-| 12 | Modos de visão | `Ctrl+O` |
-| 13 | Atalhos | `Cmd+/` |
+| Girar ↻ / ↺ | Próxima / sessão anterior | `Cmd+Shift+]` / `Cmd+Shift+[` |
+| Pressionar | Confirmar / enviar | `Enter` |
+| Pressionar + girar | Andar em menus e opções abertos | `↓` / `↑` |
+| Topo-centro segurado + girar | Rolar a conversa | `Page Down` / `Page Up` |
 
-**D100:** girar = próxima/anterior sessão (`Cmd+Shift+]` / `Cmd+Shift+[`), pressionar = `Enter`, segurar+girar = `↓` / `↑` (andar em menus abertos). Botões: `Esc`, `Cmd+;`, `Cmd+\` (fechar painel).
+**Botões** (curto / longo)
+
+| Botão | Toque curto | Toque longo |
+| --- | --- | --- |
+| Topo esquerdo | Parar (`Esc`) | Fechar painel em foco (`Cmd+\`) |
+| Topo centro | Nova sessão (`Cmd+N`) | Chat lateral (`Cmd+;`) |
+| Topo direito | Modo (`Cmd+Shift+M`) | Modelo (`Cmd+Shift+I`) |
+| Lateral esq. superior | Colar (`Cmd+V`) | Print de área (`Cmd+Ctrl+Shift+4`) |
+| Lateral esq. inferior | Diff (`Cmd+Shift+D`) | Terminal (``Ctrl+` ``) |
+| Lateral dir. superior | `/compact` | `/context` |
+| Lateral dir. inferior | Navegador (`Cmd+Shift+B`) | Atalhos do app (`Cmd+/`) |
+
+Todos os atalhos acima são da documentação oficial do app desktop. Falta confirmar no app: se o cartão de permissão aceita `Enter` e as setas (para o dial aprovar pedidos), e se `Page Up/Down` rola a conversa.
+
+---
+
+## Variante secundária: CLI (Warp e Terminal)
+
+Mesmo perfil vinculado aos dois apps. No Warp, o Claude Code recebe as teclas direto enquanto está rodando. Se algum atalho do Warp roubar uma tecla (por exemplo `Ctrl+G`), ajustamos na construção.
+
+### D200H, página 1: Controle
+
+| Tecla | Função | Atalho |
+| --- | --- | --- |
+| 1 | Parar | `Esc` |
+| 2 | Rewind | `Esc` `Esc` (multi-ação) |
+| 3 | Modo de permissão | `Shift+Tab` |
+| 4 | Modelo | `Option+P` |
+| 5 | Plano | `/plan` + Enter |
+| 6 | Sim | `1` |
+| 7 | Sim, sempre | `2` |
+| 8 | Não | `Esc` |
+| 9 | Segundo plano | `Ctrl+B` |
+| 10 | Editor externo | `Ctrl+G` |
+| 11 | Colar imagem | `Ctrl+V` |
+| 12 | Transcrição | `Ctrl+O` |
+| 13 | ▶ Comandos | página 2 (a mesma lista de comandos `/` da variante desktop) |
+| Tela larga | Status | Plugin próprio |
+
+### D100H: CLI
+
+| Controle | Curto / gesto | Longo |
+| --- | --- | --- |
+| Girar | `↓` / `↑` (opções de permissão, menu `/`, histórico) | |
+| Pressionar | `Enter` | |
+| Pressionar + girar | `Shift+Tab` (trocar modo girando) | |
+| Topo esquerdo | Parar (`Esc`) | Rewind (`Esc Esc`) |
+| Topo centro | Transcrição (`Ctrl+O`) | Tarefas (`Ctrl+T`) |
+| Topo direito | Modelo (`Option+P`) | `/effort` |
+| Lateral esq. superior | Colar imagem (`Ctrl+V`) | Print de área |
+| Lateral esq. inferior | Segundo plano (`Ctrl+B`) | Editor externo (`Ctrl+G`) |
+| Lateral dir. superior | `/compact` | `/context` |
+| Lateral dir. inferior | Guardar prompt (`Ctrl+S`) | `/clear` |
 
 ---
 
 ## Plugin próprio: `claude-status`
 
-Uma tecla que mostra o estado do Claude Code em tempo real. É a única peça que os recursos nativos não cobrem, e é a que mais economiza tempo: você para de olhar o terminal para saber se ele está esperando você.
+É a única peça que os recursos nativos não cobrem, e a que mais economiza tempo: você para de olhar a tela para saber se o Claude está esperando você.
 
 **Como funciona:**
 
-1. Hooks do Claude Code (`UserPromptSubmit`, `PreToolUse`, `Notification`, `Stop`) rodam um script curto que grava o estado em `~/.claude/ulanzi/status.json`.
-2. O plugin (Node.js, `Controllers: ["Keypad", "Encoder"]`) observa esse arquivo e troca o ícone com `setPathIcon` / `setGifPathIcon`.
-3. Estados e ícones:
-   - **Trabalhando**: laranja animado.
-   - **Esperando você** (permissão ou pergunta): laranja piscando, opcionalmente com vibração no D100.
+1. Hooks do Claude Code (`UserPromptSubmit`, `PreToolUse`, `Notification`, `Stop`) rodam um script curto que grava o estado em `~/.claude/ulanzi/status.json`. Os hooks ficam em `~/.claude/settings.json`, que vale tanto para o CLI quanto para as sessões locais do app desktop.
+2. O plugin (Node.js) observa esse arquivo e desenha o status na tela larga do D200H (ou numa tecla).
+3. Estados:
+   - **Trabalhando**: terracota animado.
+   - **Esperando você** (permissão ou pergunta): terracota piscando.
    - **Pronto**: creme, com o tempo desde o fim.
-   - **Ocioso / sem sessão**: cinza.
-4. Apertar a tecla traz o terminal da sessão para a frente.
-5. Extra opcional: segunda linha com contexto usado (lido do `statusLine`).
+   - **Sem sessão**: cinza.
+4. Com várias sessões abertas, mostra quantas estão esperando você.
+5. Tocar o status traz o app ou o terminal da sessão para a frente.
 
-**Multiplataforma:** Node.js 20 + hooks em script Node (não Bash), assim o mesmo plugin roda no Windows sem mudança.
+**Multiplataforma:** Node.js 20, com os hooks em script Node (não Bash), então o mesmo plugin roda no Windows.
 
-**Referências** (Stream Deck, mesma ideia, para não reinventar): [JulienCr/streamdeck-claude](https://github.com/JulienCr/streamdeck-claude), [saeedkolivand/claude-usage-streamdeck-plugin](https://github.com/saeedkolivand/claude-usage-streamdeck-plugin).
-
-Fase 2, se fizer falta: ação "Prompt" com lista de prompts favoritos editável no Property Inspector, e o dial do D100 escolhendo qual prompt enviar.
+**Referências** (Stream Deck, mesma ideia): [JulienCr/streamdeck-claude](https://github.com/JulienCr/streamdeck-claude), [saeedkolivand/claude-usage-streamdeck-plugin](https://github.com/saeedkolivand/claude-usage-streamdeck-plugin).
 
 ---
 
 ## Ícones
 
-Veja [icones/ESTILO.md](icones/ESTILO.md) e as amostras em [icones/amostras/](icones/amostras/).
+Veja [icones/ESTILO.md](icones/ESTILO.md) e a prévia em [icones/amostras/previa.png](icones/amostras/previa.png).
 
 ## Ordem de construção (depois da sua aprovação)
 
-1. Ícones das 3 páginas + D100 (SVG fonte, PNG exportado).
-2. Montar o perfil no Ulanzi Studio no Mac e exportar para `macos/`.
-3. Plugin `claude-status` + hooks.
-4. Port para Windows (`Cmd` → `Ctrl`, `Option` → `Alt`).
+1. Ícones da variante desktop (3 páginas + rótulos do D100), SVG e PNG.
+2. Montar o perfil desktop no Ulanzi Studio e exportar para `macos/`.
+3. Plugin `claude-status` com os hooks.
+4. Variante CLI (Warp e Terminal).
+5. Port para Windows (`Cmd` → `Ctrl`, `Option` → `Alt`).

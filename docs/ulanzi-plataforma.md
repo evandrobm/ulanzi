@@ -4,9 +4,14 @@ Notas de pesquisa (30/11/2026). Itens marcados **(confirmar)** precisam ser chec
 
 ## Aparelhos
 
-**D200H**: teclado com teclas LCD (cada tecla mostra um ícone). Funciona com perfis, páginas e pastas no Ulanzi Studio. Layout assumido: 13 teclas com tela **(confirmar)**.
+**D200H**: 13 teclas quadradas com tela (cada tecla mostra um ícone) e uma tela larga com a largura de duas teclas, numa grade de 3 × 5 **(posição da tela larga a confirmar)**. Ainda não sabemos se um plugin consegue desenhar na tela larga: o SDK só documenta layout de tela para o D200X.
 
-**D100 (D100H, "Dial")**: dial de alumínio sem trava, com motor linear para resposta tátil, Bluetooth 5.0 (até 3 computadores), bateria. Gestos do dial: girar, pressionar, e segurar+girar (segunda camada). Botões: a página do produto fala em 3 botões no topo e a resenha da Ulanzi em 7 teclas **(confirmar no aparelho)**. Sem o app, vem com presets (anterior, play/pause, próximo, colar, copiar, desfazer, refazer). No SDK o aparelho aparece como `Dial`.
+**D100H ("Dial" no SDK)**, conforme o manual oficial:
+- Dial: pressionar, girar, pressionar+girar.
+- 7 botões: 3 no topo e 2 em cada lateral. Cada um aceita toque curto e toque longo.
+- Combinação: segurar um botão e girar o dial.
+- Bluetooth (até 3 computadores, botão embaixo troca entre eles) ou cabo. Com os dois ligados, o cabo tem prioridade.
+- Padrão de fábrica (modo offline): topo = faixa anterior, play/pause, próxima; laterais esquerdas = colar, copiar; laterais direitas = refazer, desfazer; dial = volume e mudo.
 
 D200H e D100 usam o mesmo Ulanzi Studio e o mesmo sistema de perfis, e o Studio troca de perfil sozinho conforme o app em foco.
 

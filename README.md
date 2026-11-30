@@ -22,4 +22,4 @@ icones/                   biblioteca de ícones genéricos, compartilhada entre 
 
 | Perfil | Status |
 | --- | --- |
-| [Claude Code](perfis/claude-code/README.md) | Plano em revisão |
+| [Claude Code](perfis/claude-code/README.md) | Plano v2 em revisão (app desktop principal, CLI secundário) |
