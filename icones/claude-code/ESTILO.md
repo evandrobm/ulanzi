@@ -39,6 +39,6 @@ Proposta para revisão. Inspirado no visual do Claude Code (terminal escuro, lar
 - Texto em **JetBrains Mono** (livre, OFL), convertido em contorno no SVG final.
 - Estados animados do status como GIF curto (8 a 12 quadros).
 
-## Amostras
+## Prévias
 
-Em [amostras/](amostras/). A prévia `previa.png` mostra as 8 amostras lado a lado.
+As prévias por variante ficam em [previas/](previas/).

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Monta simulador.html a partir de modelo.html, dos ícones (../icones/gerar.py) e de dados.py."""
+"""Monta simulador.html a partir de modelo.html, dos ícones (icones/claude-code/gerar.py) e de dados.py."""
 import json, sys
 from pathlib import Path
 AQUI = Path(__file__).parent
-sys.path.insert(0, str(AQUI.parent / "icones"))
+sys.path.insert(0, str(AQUI.parents[2] / "icones" / "claude-code"))
 sys.path.insert(0, str(AQUI))
 import gerar, dados
 

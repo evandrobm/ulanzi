@@ -8,7 +8,7 @@ const AQUI = __dirname;
 const SVG = path.join(AQUI, 'svg');
 const PNG = path.join(AQUI, 'png');
 const PREVIA = path.join(AQUI, 'previas');
-const FONTES = path.resolve(AQUI, '../../../icones/fontes');
+const FONTES = path.resolve(AQUI, '../fontes');
 
 const fonteCss = ['Medium:500', 'Bold:700'].map(p => {
   const [n, w] = p.split(':');

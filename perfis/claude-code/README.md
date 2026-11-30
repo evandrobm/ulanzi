@@ -10,6 +10,14 @@ Depois de ver o simulador, o Evandro apontou que só a primeira página teria us
 - **Entraram:** Falar (ditado), Enviar, troca entre Chat, Cowork e Code, além de `/context` e `/usage`.
 - **D100H:** o botão do topo-centro virou o botão de falar. O toque curto liga e desliga o ditado. O toque longo desliga e já envia.
 
+## O que vamos publicar
+
+| Entrega | Conteúdo | Depende de |
+| --- | --- | --- |
+| **Plugin** `claude-status` | Ação Status (e, na fase 2, Sessões no dial). Traz o perfil Claude Code junto (`Profiles` com `AutoInstall`). | hooks do Claude Code |
+| **Perfil** Claude Code | Variantes desktop e CLI, D200H + D100H. Só a tecla Status usa o plugin; o resto é nativo. | plugin, só para a tecla Status |
+| **Ícones** Claude Code | Pacote em [icones/claude-code](../../icones/claude-code/ESTILO.md), útil também para quem monta o próprio layout. | nada |
+
 ## As duas variantes
 
 | Variante | Quando ativa | Papel |
@@ -105,7 +113,7 @@ Depois de pronto, dá para publicar o plugin na loja da Ulanzi ([UGC](https://ug
 
 ## Ícones
 
-Rascunhos gerados por [icones/gerar.py](icones/gerar.py) e exportados por [icones/renderizar.js](icones/renderizar.js) (PNG 196×196 e 458×196). Estilo em [icones/ESTILO.md](icones/ESTILO.md).
+Rascunhos gerados por [gerar.py](../../icones/claude-code/gerar.py) e exportados por [renderizar.js](../../icones/claude-code/renderizar.js) (PNG 196×196 e 458×196). Estilo em [ESTILO.md](../../icones/claude-code/ESTILO.md).
 
 ## Ordem de construção (depois da sua aprovação)
 
