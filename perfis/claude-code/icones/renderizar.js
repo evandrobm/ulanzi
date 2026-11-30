@@ -19,11 +19,9 @@ const fonteCss = ['Medium:500', 'Bold:700'].map(p => {
 const svg = n => fs.readFileSync(path.join(SVG, `${n}.svg`), 'utf8');
 
 const PAGINAS = {
-  'desktop-1-sessao': ['parar', 'nova-sessao', 'modo', 'modelo', 'esforco', 'plano', 'diff', 'terminal', 'navegador', 'status-trabalhando', 'print', 'colar', 'nav-comandos', 'tela-larga-desktop'],
-  'desktop-2-comandos': ['cmd-compact', 'cmd-context', 'cmd-usage', 'cmd-code-review', 'cmd-simplify', 'cmd-security-review', 'commit', 'abrir-pr', 'cmd-pr-comments', 'cmd-init', 'atalhos', 'nav-sessao', 'nav-prompts', 'tela-larga-desktop'],
-  'desktop-3-prompts': ['p-explicar', 'p-testar', 'p-criar-testes', 'p-revisar', 'p-continuar', 'p-plano', 'p-resumo', 'p-docs', 'p-livre', 'p-livre', 'p-livre', 'nav-comandos-volta', 'nav-sessao-inicio', 'tela-larga-desktop'],
-  'cli-1-controle': ['parar', 'rewind', 'modo', 'modelo', 'plano', 'sim', 'sim-sempre', 'nao', 'segundo-plano', 'editor', 'colar', 'status-esperando', 'nav-comandos', 'tela-larga-cli'],
-  'status-e-perfis': ['status-trabalhando', 'status-esperando', 'status-pronto', 'status-compactando', 'status-erro', 'status-ocioso', 'perfil-desktop', 'perfil-cli', 'chat-lateral', 'transcricao', 'tarefas', 'guardar-prompt', 'cmd-clear'],
+  'desktop': ['falar', 'enviar', 'parar', 'status-trabalhando', 'nova-sessao', 'modo-chat', 'modo-cowork', 'modo-code', 'modo', 'modelo', 'print', 'cmd-context', 'cmd-usage', 'tela-larga-desktop'],
+  'cli': ['falar', 'enviar', 'parar', 'status-esperando', 'rewind', 'sim', 'sim-sempre', 'nao', 'modo', 'modelo', 'colar', 'cmd-context', 'cmd-usage', 'tela-larga-cli'],
+  'status-e-perfis': ['status-trabalhando', 'status-esperando', 'status-pronto', 'status-compactando', 'status-erro', 'status-ocioso', 'perfil-desktop', 'perfil-cli', 'falar-enviar', 'quick-entry', 'colar', 'chat-lateral', 'cmd-clear'],
 };
 
 (async () => {

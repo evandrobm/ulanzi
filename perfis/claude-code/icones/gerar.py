@@ -122,6 +122,20 @@ G["p_resumo"] = lambda c: linha("M38 38 H106 M38 56 H106 M38 74 H76", c, 8) + f'
 G["p_docs"] = lambda c: linha("M72 40 C60 32 44 32 34 36 V90 C44 86 60 86 72 94 C84 86 100 86 110 90 V36 C100 32 84 32 72 40 Z M72 40 V94", c, 6)
 G["livre"] = lambda c: linha("M72 46 V74 M58 60 H86", CINZA, 6)
 
+G["mic"] = lambda c: (f'<rect x="58" y="28" width="28" height="46" rx="14" fill="none" stroke="{c}" stroke-width="8"/>'
+                     + linha("M46 60 C46 78 58 86 72 86 C86 86 98 78 98 60 M72 86 V96", c, 7))
+G["mic_enviar"] = lambda c: (f'<rect x="40" y="28" width="24" height="40" rx="12" fill="none" stroke="{c}" stroke-width="7"/>'
+                             + linha("M30 56 C30 72 40 80 52 80 C64 80 74 72 74 56 M52 80 V92", c, 6)
+                             + linha("M84 70 H110 M98 58 L110 70 L98 82", TERRA, 8))
+G["enviar"] = lambda c: linha("M72 94 V34 M48 56 L72 32 L96 56", c, 10)
+G["chat"] = lambda c: linha("M34 36 H110 V80 H66 L46 96 V80 H34 Z", c, 8)
+G["cowork"] = lambda c: (f'<rect x="32" y="34" width="34" height="26" rx="5" fill="none" stroke="{c}" stroke-width="7"/>'
+                         + f'<rect x="78" y="34" width="34" height="26" rx="5" fill="none" stroke="{c}" stroke-width="7"/>'
+                         + f'<rect x="32" y="70" width="34" height="26" rx="5" fill="none" stroke="{c}" stroke-width="7"/>'
+                         + f'<rect x="78" y="70" width="34" height="26" rx="5" fill="{TERRA}" stroke="{TERRA}" stroke-width="7"/>')
+G["code"] = lambda c: linha("M56 36 L32 62 L56 88 M88 36 L112 62 L88 88", c, 9) + linha("M80 32 L64 92", TERRA, 7)
+G["raio"] = lambda c: linha("M80 28 L48 68 H72 L64 98 L98 54 H74 Z", c, 7)
+
 
 def gl(nome, cor=CREME):
     return G[nome](cor)
@@ -254,6 +268,14 @@ ICONES = {
     # perfis (popup de predefinições)
     "perfil-desktop": perfil("desktop"),
     "perfil-cli": perfil("cli"),
+    # v5: página única
+    "falar": controle("mic", "falar"),
+    "falar-enviar": controle("mic_enviar", "falar+env"),
+    "enviar": ferramenta("enviar", "enviar"),
+    "modo-chat": ferramenta("chat", "chat"),
+    "modo-cowork": ferramenta("cowork", "cowork"),
+    "modo-code": ferramenta("code", "code"),
+    "quick-entry": ferramenta("raio", "rápido"),
 }
 
 LARGOS = {

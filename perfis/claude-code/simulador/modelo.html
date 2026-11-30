@@ -105,7 +105,7 @@ kbd{font:700 14px "JetBrains Mono",monospace;background:#2C2A27;border:1px solid
   <header>
     <div>
       <h1>Perfil Claude Code no seu deck</h1>
-      <p class="lead">Toque em qualquer tecla, botão ou gesto do dial para ver o que ele faz. As teclas de navegação trocam de página, e a tela larga abre o seletor de perfis, como no aparelho.</p>
+      <p class="lead">Toque em qualquer tecla, botão ou gesto do dial para ver o que ele faz. Tudo cabe numa página só. A tela larga abre o seletor de perfis, como no aparelho.</p>
     </div>
     <div>
       <div class="seg" role="group" aria-label="Variante">
@@ -150,8 +150,7 @@ kbd{font:700 14px "JetBrains Mono",monospace;background:#2C2A27;border:1px solid
       <div class="legend">
         <span><i style="background:#D97757"></i>controle</span>
         <span><i style="background:#1F1E1C;border:1px solid #8A8578"></i>ferramenta e comando /</span>
-        <span><i style="background:#1F1E1C;border:2px solid #D97757"></i>navegação</span>
-        <span><i style="background:#1F1E1C;border:2px solid #3A3733;box-shadow:inset 0 0 0 3px #D97757"></i>prompt pronto</span>
+        <span><i style="background:#1F1E1C;border:2px solid #8FA66B"></i>responder permissão (CLI)</span>
       </div>
       <p class="foot">Ícones em rascunho. Cada um ainda pode mudar depois da sua revisão.</p>
     </div>
@@ -166,7 +165,7 @@ const ICONS = __ICONS__;
 const V = __VARIANTES__;
 const ESTADOS = __ESTADOS__;
 const NOMES_B = {tl:"Botão do topo, esquerdo",tc:"Botão do topo, centro",tr:"Botão do topo, direito",ls:"Lateral esquerda, superior",li:"Lateral esquerda, inferior",rs:"Lateral direita, superior",ri:"Lateral direita, inferior"};
-let st = {v:"desktop", p:0, sel:{t:"k", i:9}};
+let st = {v:"desktop", p:0, sel:{t:"k", i:0}};
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const kbd = s => s.split(/\s{3,}/).map(x => `<kbd>${esc(x)}</kbd>`).join(" ");
@@ -177,10 +176,10 @@ function render(){
   $("#v-desktop").setAttribute("aria-pressed", st.v==="desktop");
   $("#v-cli").setAttribute("aria-pressed", st.v==="cli");
   $("#quando").textContent = v.quando;
-  $("#pgname").textContent = `página ${st.p+1}: ${pg.nome}`;
+  $("#pgname").textContent = v.paginas.length>1 ? `página ${st.p+1}: ${pg.nome}` : "uma página";
   $("#grid").innerHTML = pg.teclas.map((t,i) => `<button class="key" data-k="${i}" aria-label="${esc(t.nome)}" aria-pressed="${st.sel.t==="k"&&st.sel.i===i}">${ICONS[t.icon]}</button>`).join("")
     + `<button class="key wide" data-w="1" aria-label="Tela larga" aria-pressed="${st.sel.t==="w"}">${ICONS[v.larga]}</button>`;
-  $("#dots").innerHTML = v.paginas.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}">${i+1} ${esc(p.nome)}</button>`).join("");
+  $("#dots").innerHTML = v.paginas.length<2 ? "" : v.paginas.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}">${i+1} ${esc(p.nome)}</button>`).join("");
   document.querySelectorAll("[data-b]").forEach(e => e.setAttribute("aria-pressed", st.sel.t==="b"&&st.sel.i===e.dataset.b));
   document.querySelectorAll("[data-d]").forEach(e => e.setAttribute("aria-pressed", st.sel.t==="d"&&st.sel.i===e.dataset.d));
   panel();
@@ -191,7 +190,7 @@ function panel(){
   if (s.t==="k"){
     const t = s.nav || v.paginas[st.p].teclas[s.i];
     const pg = s.nav ? s.de : st.p;
-    h = `<p class="where">D200H · página ${pg+1} (${esc(v.paginas[pg].nome)})${s.nav?"":" · tecla "+(s.i+1)}</p>
+    h = `<p class="where">D200H · tecla ${s.i+1}</p>
       <div class="ph"><div class="big">${ICONS[t.icon]}</div><h2>${esc(t.nome)}</h2></div>
       <div>${kbd(t.atalho)}</div><p class="desc">${esc(t.desc)}</p>
       <div class="tags"><span class="tag ${t.origem}">${t.origem==="plugin"?"Plugin próprio (claude-status)":"Nativo do Ulanzi Studio"}</span>${t.vai!==undefined?'<span class="tag">troca de página</span>':""}</div>${conf(t.confirmar)}`;
@@ -205,7 +204,7 @@ function panel(){
   } else if (s.t==="b"){
     const bt = v.botoes[s.i];
     h = `<p class="where">D100H · ${esc(NOMES_B[s.i])}</p><div class="rows">`
-      + [["Toque curto", bt.curto], ["Toque longo", bt.longo]].map(([l,x]) => `<div class="row"><h3>${l}</h3><h2 style="font-size:20px;margin:0 0 6px">${esc(x.nome)}</h2>${kbd(x.atalho)}<p>${esc(x.desc)}</p></div>`).join("")
+      + [["Toque curto", bt.curto], ["Toque longo", bt.longo]].map(([l,x]) => `<div class="row"><h3>${l}</h3><h2 style="font-size:20px;margin:0 0 6px">${esc(x.nome)}</h2>${kbd(x.atalho)}<p>${esc(x.desc)}</p>${conf(x.confirmar)}</div>`).join("")
       + `</div><div class="tags"><span class="tag nativo">Nativo do Ulanzi Studio</span></div>`;
   } else {
     const d = v.dial[s.i];
@@ -231,7 +230,7 @@ function popup(){
 
 document.addEventListener("click", e => {
   const t = e.target.closest("button, .pop"); if (!t) return;
-  if (t.id==="v-desktop"||t.id==="v-cli"){ st.v = t.id.slice(2); st.p = 0; st.sel = {t:"k",i:st.v==="desktop"?9:11}; return render(); }
+  if (t.id==="v-desktop"||t.id==="v-cli"){ st.v = t.id.slice(2); st.p = 0; st.sel = {t:"k",i:0}; return render(); }
   if (t.dataset.k!==undefined){ const i=+t.dataset.k, k=V[st.v].paginas[st.p].teclas[i];
     if (k.vai!==undefined){ st.sel={t:"k",i:-1,nav:k,de:st.p}; st.p=k.vai; } else st.sel={t:"k",i};
     return render(); }
