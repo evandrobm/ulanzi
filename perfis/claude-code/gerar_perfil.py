@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.1.3"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.1.4"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.

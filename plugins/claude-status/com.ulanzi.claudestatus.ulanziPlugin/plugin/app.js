@@ -5462,7 +5462,14 @@ function resultadoUso() {
 }
 function motivoSemUso() {
   if (!usoPelaConta()) return "sem dados";
-  const r = resultadoUso();
+  let r = resultadoUso();
+  if (r === "sem-login") {
+    try {
+      const h = JSON.parse(fs5.readFileSync(path4.join(caminhos().dir, "uso-hook.json"), "utf8"));
+      if (h.resultado && h.resultado !== "ok") return /^http-4/.test(h.resultado) ? "sem acesso" : "falhou";
+    } catch {
+    }
+  }
   if (r === null) return "buscando";
   return MOTIVO_USO[r] || (r === "ok" ? "sem dados" : "erro");
 }

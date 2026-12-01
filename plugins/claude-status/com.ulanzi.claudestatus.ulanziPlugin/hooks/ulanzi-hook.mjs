@@ -65,9 +65,17 @@ function estadoDoEvento(e) {
 // e grava limits.json. O token fica só na memória: não é gravado em lugar nenhum.
 const INTERVALO_USO = 3 * 60 * 1000;
 const tokenDoAmbiente = () => process.env.CLAUDE_CODE_OAUTH_TOKEN || "";
+// O app desktop não passa o token: ele põe um intermediário local em ANTHROPIC_BASE_URL que
+// acrescenta o login em cada pedido. Tentamos a consulta de uso por ele, sem token nosso.
+function intermediarioLocal() {
+  try {
+    const u = new URL(process.env.ANTHROPIC_BASE_URL || "");
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname) ? u.origin + u.pathname.replace(/\/$/, "") : "";
+  } catch { return ""; }
+}
 
 function talvezConsultarUso() {
-  if (!tokenDoAmbiente()) return;
+  if (!tokenDoAmbiente() && !intermediarioLocal()) return;
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8")); } catch {}
   if (cfg.uso_pela_conta === false) return;
@@ -86,14 +94,20 @@ const janela = (j) => {
 };
 
 async function consultarUso() {
-  const r = await fetch("https://api.anthropic.com/api/oauth/usage", {
-    headers: { Authorization: `Bearer ${tokenDoAmbiente()}`, "anthropic-beta": "oauth-2025-04-20" },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!r.ok) { gravar(path.join(DIR, "uso-hook.json"), { em: Date.now(), resultado: `http-${r.status}` }); return; }
-  const j = await r.json();
+  const token = tokenDoAmbiente();
+  const via = token ? "token" : "intermediario";
+  const url = token ? "https://api.anthropic.com/api/oauth/usage" : `${intermediarioLocal()}/api/oauth/usage`;
+  const headers = { "anthropic-beta": "oauth-2025-04-20" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const marca = path.join(DIR, "uso-hook.json");
+  let r;
+  try { r = await fetch(url, { headers, signal: AbortSignal.timeout(10000) }); }
+  catch (e) { gravar(marca, { em: Date.now(), via, resultado: `falhou: ${e.cause?.code || e.name}` }); return; }
+  if (!r.ok) { gravar(marca, { em: Date.now(), via, resultado: `http-${r.status}` }); return; }
+  const j = await r.json().catch(() => null);
+  if (!j || (!j.five_hour && !j.seven_day)) { gravar(marca, { em: Date.now(), via, resultado: "formato", campos: j ? Object.keys(j) : [] }); return; }
   gravar(path.join(DIR, "limits.json"), { five_hour: janela(j.five_hour), seven_day: janela(j.seven_day), updated_at: Date.now(), fonte: "sessao" });
-  gravar(path.join(DIR, "uso-hook.json"), { em: Date.now(), resultado: "ok" });
+  gravar(marca, { em: Date.now(), via, resultado: "ok" });
 }
 
 // Para diagnóstico: só NOMES (variáveis do Claude que a sessão recebeu e tipos de registro da conversa),
