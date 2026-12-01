@@ -8,7 +8,7 @@ Depois de ver o simulador, o Evandro apontou que só a primeira página teria us
 
 - **D200H em uma página só.** Saíram as páginas de comandos e de prompts, e também plano, navegador, diff e terminal.
 - **Entraram:** Falar (ditado), Enviar, troca entre Chat, Cowork e Code, além de `/context` e `/usage`.
-- **D100H:** o botão do topo-centro virou o botão de falar. O toque curto liga e desliga o ditado. O toque longo desliga e já envia.
+- **D100H:** o botão do topo-centro virou o botão de falar. O toque curto liga e desliga o ditado do app (`Cmd+D`). O toque longo desliga e já envia.
 
 ## O que vamos publicar
 
@@ -41,7 +41,7 @@ Sai um arquivo por aparelho e sistema em `perfis/claude-code/saida/` (fora do Gi
 | | macOS | Windows |
 | --- | --- | --- |
 | Atalhos | `⌘` | `Ctrl` no lugar de `Cmd` |
-| Falar | Ditado do macOS, `⌃ ⌥ ⌘ D` | digitação por voz do Windows, `Win+H` |
+| Falar | ditado do app Claude, `⌘ D` | `Ctrl+D` (a confirmar no app do Windows) |
 | Teclas do plugin | tudo | Status, Uso e Contexto mostram os dados; tocar em Status e Contexto ainda só funciona no Mac |
 
 Ficam de fora até calibrarmos com um perfil exportado: toques longos e botão+dial do D100H, a multi-ação "parar de falar e enviar", a imagem de fundo da tela larga e a troca automática pelo app. No D100H, o botão lateral direito superior digita `/compact` (o menu Comandos fica no D200H).
@@ -56,7 +56,7 @@ Ficam de fora até calibrarmos com um perfil exportado: toques longos e botão+d
 
 | Tecla | Atalho | Observação |
 | --- | --- | --- |
-| Falar | `Ctrl+Option+Cmd+D` (Ditado do macOS) | O app Claude não tem atalho para o microfone da janela principal. Usamos o Ditado do sistema, que funciona em qualquer aba e em português. |
+| Falar | `Cmd+D` (ditado do app Claude) | Um toque começa, outro termina e transcreve. No app, segurar o atalho fala enquanto segura; no deck isso depende de o Studio segurar a tecla (a confirmar). |
 | Enviar | `Enter` | |
 | Parar | `Esc` | |
 | Status | plugin `claude-status` | |
@@ -73,11 +73,9 @@ O print de área passou para o toque longo do botão lateral esquerdo superior d
 
 **Plugin pronto para comparar:** o [AgentDeck](https://github.com/puritysb/AgentDeck) (MIT) já está no Marketplace da Ulanzi. Ele mostra status, opções de permissão e limites de uso do Claude Code no D200H, mas depende do daemon do AgentDeck (app de Mac para macOS 26+, ou `npx @agentdeck/setup`). Vale testar antes de construirmos o nosso.
 
-### Ditado: como configurar (uma vez)
+### Ditado
 
-1. Ajustes do Sistema > Teclado > Ditado: ligar, idioma Português (Brasil).
-2. Atalho > Personalizar: gravar `Ctrl+Option+Cmd+D`.
-3. No Ulanzi Studio, a tecla Falar envia esse atalho, e a multi-ação "Parar de falar e enviar" envia o atalho, espera cerca de 0,5 s e aperta Enter.
+O app Claude tem ditado próprio (`Cmd+D`), então não é preciso configurar o Ditado do macOS. A multi-ação "Parar de falar e enviar" do D100H envia `Cmd+D`, espera cerca de 0,5 s e aperta Enter.
 
 No CLI, a tecla Falar usa o ditado do próprio Claude Code (`/voice tap`, tecla `Space`), que já envia sozinho quando a fala tem 3 palavras ou mais.
 
@@ -148,7 +146,7 @@ Rascunhos gerados por [gerar.py](../../icones/claude-code/gerar.py) e exportados
 ## Ordem de construção (depois da sua aprovação)
 
 1. Finalizar os ícones da página única e o fundo da tela larga.
-2. Configurar o Ditado do macOS e montar o perfil desktop no Ulanzi Studio. Exportar para `macos/`.
+2. Montar o perfil desktop no Ulanzi Studio (feito: `gerar_perfil.py`).
 3. Plugin `claude-status` com os hooks.
 4. Variante CLI.
 5. Port para Windows.

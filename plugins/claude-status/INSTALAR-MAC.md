@@ -88,7 +88,7 @@ O perfil ainda não vem pronto: eu não consigo gerar o arquivo de perfil do Stu
 
 | Posição | Tecla | Ação do Studio | Configuração | Ícone |
 | --- | --- | --- | --- | --- |
-| 1,1 | Falar | Atalho | `Ctrl+Option+Cmd+D` (ver Ditado abaixo) | `falar.png` |
+| 1,1 | Falar | Atalho | `Cmd+D` (ditado do app Claude) | `falar.png` |
 | 1,2 | Enviar | Atalho | `Enter` | `enviar.png` |
 | 1,3 | Parar | Atalho | `Esc` | `parar.png` |
 | 1,4 | Status | **Claude Status > Status** | conectar (passo 3) | automático |
@@ -102,8 +102,6 @@ O perfil ainda não vem pronto: eu não consigo gerar o arquivo de perfil do Stu
 | 3,2 | Uso | **Claude Status > Uso do plano** | nenhuma | automático |
 | 3,3 | Contexto | **Claude Status > Contexto** | nenhuma | automático |
 | tela larga | fundo | imagem de fundo, modo Fundo sólido | `tela-larga-desktop.png` | |
-
-**Ditado (uma vez):** Ajustes do Sistema > Teclado > Ditado: ligar, idioma Português (Brasil). Em Atalho > Personalizar, aperte `Ctrl+Option+Cmd+D`.
 
 O D100H segue a tabela do [plano do perfil](../../perfis/claude-code/README.md#d100h-app-desktop).
 

@@ -56,9 +56,10 @@ def atalho(so, mods, tecla):
     ordem = ["win", "ctrl", "cmd", "alt", "shift"]
     return "+".join([nomes[m] for m in ordem if m in mods] + [tecla])
 
-# Falar: Ditado do macOS com atalho personalizado; no Windows, a digitação por voz (Win+H).
+# Falar: ditado do próprio app Claude (Cmd+D no Mac: um toque começa, outro termina e transcreve).
+# No Windows, supomos o mesmo atalho com Ctrl (CONFIRMAR no app do Windows).
 def falar(so):
-    return atalho("mac", ["ctrl", "alt", "cmd"], "d") if so == "mac" else "Win+H"
+    return atalho(so, ["cmd"], "d")
 
 # ---------------------------------------------------------------- ações
 def view(icone=None, texto=None):

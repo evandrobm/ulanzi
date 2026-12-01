@@ -17,7 +17,7 @@ def a(nome, atalho, desc, confirmar=None):
     if confirmar: d["confirmar"] = confirmar
     return d
 
-DITADO = "Ctrl+Option+Cmd+D"  # atalho do Ditado do macOS que vamos configurar (Ajustes > Teclado > Ditado > Atalho > Personalizar)
+DITADO = "Cmd+D"  # ditado do próprio app Claude: um toque começa, outro termina; segurar = falar enquanto segura
 
 RADIAL = [["/compact", "Compacta o contexto"], ["/clear", "Conversa limpa"], ["/context", "Uso de contexto"], ["/usage", "Uso do plano"],
           ["/code-review", "Revisa as mudanças"], ["/simplify", "Simplifica o código alterado"], ["/resume", "Retoma uma sessão"], ["Commit", "prompt: faça commit das mudanças"]]
@@ -46,8 +46,8 @@ DESKTOP = {
     "larga": "tela-larga-desktop",
     "paginas": [{"nome": "Claude", "teclas": [
         k("falar", "Falar", DITADO,
-          "Liga o Ditado do macOS na caixa de prompt: você fala e o texto aparece. Tocar de novo para de ouvir. Funciona em qualquer aba (Chat, Cowork, Code), em português.",
-          confirmar="O app Claude não tem atalho próprio para o microfone da janela principal. Por isso usamos o Ditado do sistema, com um atalho personalizado que o deck consegue enviar."),
+          "Liga o ditado do app Claude: você fala e o Claude transcreve no prompt. Tocar de novo termina. No app, segurar o atalho também funciona como falar enquanto segura.",
+          confirmar="Ver se o Studio consegue segurar o atalho enquanto a tecla fica apertada (falar enquanto segura)."),
         k("enviar", "Enviar", "Enter", "Envia o que está no prompt, depois de ditar ou revisar o texto."),
         k("parar", "Parar", "Esc", "Interrompe a resposta do Claude na hora. O trabalho feito até ali fica."),
         STATUS,
@@ -86,7 +86,7 @@ CLI = {
     "paginas": [{"nome": "Claude", "teclas": [
         k("falar", "Falar", "Space (modo /voice tap)",
           "Com o prompt vazio, um toque começa a gravar e outro para. Com 3 palavras ou mais, o Claude Code já envia sozinho. É o ditado do próprio Claude Code.",
-          confirmar="Ligar uma vez com /voice tap. Se preferir o Ditado do macOS, a tecla usa o mesmo atalho do perfil desktop."),
+          confirmar="Ligar uma vez com /voice tap."),
         k("enviar", "Enviar", "Enter", "Envia o prompt."),
         k("parar", "Parar", "Esc", "Interrompe o Claude e deixa você corrigir o rumo."),
         STATUS,
