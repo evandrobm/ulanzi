@@ -168,3 +168,15 @@ export function comando(partes, i, n, destaque = false) {
 }
 
 export const paraDataUrl = (svg) => "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
+
+/** Versão apagada de uma tecla (opção indisponível agora), com um aviso curto em cima. */
+export function apagada(svg, aviso) {
+  const ini = svg.indexOf(">", svg.indexOf("<svg")) + 1;
+  const fim = svg.lastIndexOf("</svg>");
+  const fundo = svg.slice(ini, fim).match(/^<rect[^>]*\/>/);
+  const corpo = svg.slice(ini + (fundo ? fundo[0].length : 0), fim);
+  const base = fundo ? fundo[0].replace(/fill="[^"]*"/, `fill="${COR.FUNDO}"`) : "";
+  return svg.slice(0, ini) + base + `<g opacity="0.25">${corpo}</g>`
+    + `<rect x="30" y="8" width="84" height="24" rx="12" fill="${COR.TRILHO}"/>`
+    + texto(aviso, COR.CREME, { y: 25, tam: 14 }) + "</svg>";
+}

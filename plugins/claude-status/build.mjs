@@ -23,6 +23,14 @@ await build({
   logLevel: "info",
 });
 
+// Ícones das teclas "Opção de menu" que o plugin desenha (normal ou apagado): vêm de icones/claude-code/svg.
+const ICONES = path.resolve(AQUI, "../../icones/claude-code/svg");
+const TECLAS = ["esforco", "modo", "esforco-1", "esforco-2", "esforco-3", "esforco-4", "esforco-5"];
+if (fs.existsSync(ICONES)) {
+  fs.mkdirSync(path.join(PACOTE, "assets/teclas"), { recursive: true });
+  for (const n of TECLAS) fs.copyFileSync(path.join(ICONES, `${n}.svg`), path.join(PACOTE, "assets/teclas", `${n}.svg`));
+}
+
 if (process.argv.includes("--zip")) {
   const zip = path.join(AQUI, "dist", "com.ulanzi.claudestatus.ulanziPlugin.zip");
   fs.mkdirSync(path.dirname(zip), { recursive: true });

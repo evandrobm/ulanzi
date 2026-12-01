@@ -276,3 +276,39 @@ test("dial escolhe o comando e a tecla Comandos mostra o escolhido", async (t) =
   assert.equal(recebidas.filter(daTecla).filter((m) => !/>com<.*>mit</s.test(svgDe(m))).length, 0);
   assert.equal(JSON.parse(fs.readFileSync(path.join(home, ".claude/ulanzi/config.json"), "utf8")).comando, 7);
 });
+
+test("Esforço e Modo ficam apagados fora da aba Code e não apertam nada", async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-aba-"));
+  fs.mkdirSync(path.join(home, ".claude", "ulanzi"), { recursive: true });
+  const wss = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+  let proc;
+  t.after(() => { proc?.kill(); for (const c of wss.clients) c.terminate(); wss.close(); });
+  await new Promise((ok) => wss.once("listening", ok));
+  const recebidas = [];
+  let sock;
+  const conectado = new Promise((ok) => wss.on("connection", (s) => { sock = s; s.on("message", (m) => recebidas.push(JSON.parse(m))); ok(); }));
+  proc = spawn(process.execPath, [path.join(PACOTE, "plugin/app.js"), "127.0.0.1", String(wss.address().port), "pt-BR"], {
+    env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "", CLAUDE_STATUS_ABA: "outra" }, stdio: "ignore",
+  });
+  await conectado;
+  const esperar = async (cond, ms = 5000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) { const r = recebidas.find(cond); if (r) return r; await new Promise((r) => setTimeout(r, 50)); }
+    throw new Error("tempo esgotado");
+  };
+  await esperar((m) => m.cmd === "connected");
+  const enviar = (o) => sock.send(JSON.stringify(o));
+  const esforco = { uuid: `${UUID}.menu`, key: "0_1", actionid: "id-esf" };
+  const modelo = { uuid: `${UUID}.menu`, key: "0_0", actionid: "id-mod" };
+  const de = (id) => (m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === id;
+  enviar({ cmd: "add", ...esforco, param: { menu: "esforco", opcao: 0, icone: "esforco" } });
+  enviar({ cmd: "add", ...modelo, param: { menu: "modelo", opcao: 1 } });
+  // Primeiro desenha normal; quando o vigia diz "outra", apaga.
+  await esperar((m) => de("id-esf")(m) && /só Code/.test(svgDe(m)));
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(recebidas.filter(de("id-mod")).length, 0, "sem ícone no perfil, a tecla do modelo fica com o ícone do perfil");
+  recebidas.length = 0;
+  enviar({ cmd: "run", ...esforco, param: {} });
+  const aviso = await esperar((m) => /toast/i.test(m.cmd || ""));
+  assert.match(JSON.stringify(aviso), /aba Code/);
+});

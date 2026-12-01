@@ -1,6 +1,6 @@
 // Ações no sistema operacional: trazer um app para a frente e digitar /compact.
 // macOS: open -a e AppleScript. Windows: PowerShell com funções do user32.
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 
 const MAC = process.platform === "darwin";
 const WIN = process.platform === "win32";
@@ -118,21 +118,22 @@ return "ok"`);
 }
 
 // Menus do app do Claude que abrem por atalho e aceitam o número da opção (aba Code).
+// soCode: o atalho só existe na aba Code do app.
 export const MENUS = {
   modelo: { mods: ["cmd", "shift"], tecla: "i" },
-  esforco: { mods: ["cmd", "shift"], tecla: "e" },
-  modo: { mods: ["cmd", "shift"], tecla: "m" },
+  esforco: { mods: ["cmd", "shift"], tecla: "e", soCode: true },
+  modo: { mods: ["cmd", "shift"], tecla: "m", soCode: true },
 };
 
 /**
  * Abre um menu do Claude e escolhe a opção pelo número, só com o Claude na frente.
- * @param {"modelo"|"esforco"|"modo"} menu  @param {number} opcao 1 a 9
+ * @param {"modelo"|"esforco"|"modo"} menu  @param {number} opcao 1 a 9, ou 0 para só abrir o menu
  * @returns {Promise<"ok"|"outro-app"|"sem-suporte"|"erro"|"invalido">}
  */
 export async function escolherNoMenu(menu, opcao) {
   const m = MENUS[menu];
   const n = Number(opcao);
-  if (!m || !Number.isInteger(n) || n < 1 || n > 9) return "invalido";
+  if (!m || !Number.isInteger(n) || n < 0 || n > 9) return "invalido";
   if (!MAC && !WIN) return "sem-suporte";
   const frente = await appNaFrente();
   if (frente === null) return "erro";
@@ -140,17 +141,80 @@ export async function escolherNoMenu(menu, opcao) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
     const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}'); Start-Sleep -Milliseconds 350
-[System.Windows.Forms.SendKeys]::SendWait('${n}'); 'ok'`);
+[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
+${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+'ok'`);
     return r === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
   const r = await osascript(`tell application "System Events"
-  keystroke "${m.tecla}" using {${usando}}
+  keystroke "${m.tecla}" using {${usando}}${n ? `
   delay 0.35
-  keystroke "${n}"
+  keystroke "${n}"` : ""}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
+}
+
+// ---------- aba ativa do app (Chat, Cowork ou Code) ----------
+// No Windows o app expõe os botões das abas pela automação de interface (UI Automation): o botão
+// "Code" é um RadioButton marcado quando a aba Code está aberta (teste do Evandro em 01/12/2026).
+// O Chromium do app só monta essa árvore depois da primeira consulta, por isso as primeiras leituras
+// podem não achar o botão. Um único PowerShell fica rodando e só escreve quando o estado muda:
+// "code", "outra" ou "?" (não deu para saber). No Mac ainda não há leitura: fica sempre "?".
+const VIGIA_WIN = (pai) => `Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$A = [System.Windows.Automation.AutomationElement]
+$cond = New-Object System.Windows.Automation.AndCondition (
+  (New-Object System.Windows.Automation.PropertyCondition ($A::NameProperty, 'Code')),
+  (New-Object System.Windows.Automation.PropertyCondition ($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)))
+$sel = [System.Windows.Automation.SelectionItemPattern]::Pattern
+$el = $null; $h = 0; $ultimo = ''; $voltas = 0
+while ($true) {
+  if (-not (Get-Process -Id ${pai} -ErrorAction SilentlyContinue)) { exit }
+  $s = '?'; $espera = 800
+  try {
+    $p = Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+    if ($p) {
+      if ($p.MainWindowHandle -ne $h -or $voltas -ge 40) { $el = $null; $h = $p.MainWindowHandle; $voltas = 0 }
+      if (-not $el) { $el = $A::FromHandle($h).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) }
+      if ($el) { $s = if ($el.GetCurrentPattern($sel).Current.IsSelected) { 'code' } else { 'outra' } }
+      else { $espera = 3000 }
+    } else { $el = $null; $espera = 3000 }
+  } catch { $el = $null }
+  $voltas++
+  if ($s -ne $ultimo) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $ultimo = $s }
+  Start-Sleep -Milliseconds $espera
+}`;
+
+/**
+ * Avisa quando muda a aba ativa do app do Claude. Chama aoMudar("code" | "outra" | null).
+ * CLAUDE_STATUS_ABA fixa o valor (testes).
+ */
+export function vigiarAba(aoMudar) {
+  const fixo = process.env.CLAUDE_STATUS_ABA;
+  if (fixo) { setImmediate(() => aoMudar(fixo === "code" || fixo === "outra" ? fixo : null)); return () => {}; }
+  if (!WIN) return () => {};
+  let proc = null, parado = false, falhas = 0;
+  const iniciar = () => {
+    if (parado) return;
+    proc = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", VIGIA_WIN(process.pid)],
+      { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+    let resto = "";
+    proc.stdout.on("data", (d) => {
+      falhas = 0;
+      const linhas = (resto + d).split(/\r?\n/);
+      resto = linhas.pop();
+      for (const l of linhas) aoMudar(l.trim() === "code" || l.trim() === "outra" ? l.trim() : null);
+    });
+    proc.on("error", () => {});
+    proc.on("exit", () => {
+      aoMudar(null);
+      if (!parado && falhas++ < 5) setTimeout(iniciar, 5000 * falhas);
+    });
+  };
+  iniciar();
+  const parar = () => { parado = true; try { proc?.kill(); } catch {} };
+  process.on("exit", parar);
+  return parar;
 }

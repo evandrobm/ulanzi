@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.0"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.1"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -146,7 +146,8 @@ def pagina_modelo(so, p, tela_larga):
     teclas["4_0"] = hotkey(k("4_0"), "Menu de modelos", atalho(so, ["cmd", "shift"], "i"), "menu-modelo")
     for i, nome in enumerate(ESFORCOS):
         pos = f"{i}_1"
-        teclas[pos] = plugin(k(pos), "menu", f"Esforço {nome}", f"esforco-{i + 1}", {"menu": "esforco", "opcao": i + 1})
+        ic = f"esforco-{i + 1}"
+        teclas[pos] = plugin(k(pos), "menu", f"Esforço {nome}", ic, {"menu": "esforco", "opcao": i + 1, "icone": ic})
     teclas["0_2"] = voltar(k("0_2"))
     teclas["1_2"] = plugin(k("1_2"), "uso", "Uso do plano", "uso-5h")
     teclas["2_2"] = plugin(k("2_2"), "contexto", "Contexto", "uso-contexto")
@@ -168,8 +169,17 @@ OPCOES_MEIO = {
                            ("Chat lateral", ["cmd"], ";", "chat-lateral")],
 }
 
+# Esforço e Modo só existem na aba Code: viram teclas do plugin (opção 0 = só abre o menu), que ficam
+# apagadas fora da aba Code (o plugin lê a aba ativa no Windows; no Mac ficam sempre acesas por enquanto).
+SO_CODE = {"Esforço": "esforco", "Modo": "modo"}
+
+def tecla_menu(k_, nome, so, mods, t, ic):
+    if nome in SO_CODE:
+        return plugin(k_, "menu", nome, ic, {"menu": SO_CODE[nome], "opcao": 0, "icone": ic})
+    return hotkey(k_, nome, atalho(so, mods, t), ic)
+
 def linha_do_meio(so, k):
-    return {pos: hotkey(k(pos), nome, atalho(so, mods, t), ic)
+    return {pos: tecla_menu(k(pos), nome, so, mods, t, ic)
             for pos, (nome, mods, t, ic) in zip(["0_1", "1_1", "2_1"], OPCOES_MEIO[LINHA_DO_MEIO])}
 
 # ---------------------------------------------------------------- D200H
@@ -184,7 +194,7 @@ def pagina_d200h(so):
         "3_0": plugin(k("3_0"), "status", "Status", "status-trabalhando"),
         "4_0": hotkey(k("4_0"), "Nova sessão", hk(["cmd"], "n"), "nova-sessao"),
         **linha_do_meio(so, k),
-        "3_1": hotkey(k("3_1"), "Modo", hk(["cmd", "shift"], "m"), "modo"),
+        "3_1": tecla_menu(k("3_1"), "Modo", so, ["cmd", "shift"], "m", "modo"),
         "4_1": pasta(k("4_1"), "Modelo", uid(p, "pasta-modelo"), "pasta-modelo"),
         "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "pasta-comandos") if MODO_COMANDOS == "pasta"
                 else plugin(k("0_2"), "comandos", "Comandos", "radial-compact") if MODO_COMANDOS == "dial"

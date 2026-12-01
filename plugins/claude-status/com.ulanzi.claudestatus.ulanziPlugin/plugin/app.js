@@ -4960,6 +4960,14 @@ function comando(partes, i, n, destaque = false) {
   return tecla(corpo, destaque ? "#2E2B27" : COR.FUNDO, destaque ? COR.TERRA : null);
 }
 var paraDataUrl = (svg) => "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
+function apagada(svg, aviso) {
+  const ini = svg.indexOf(">", svg.indexOf("<svg")) + 1;
+  const fim = svg.lastIndexOf("</svg>");
+  const fundo = svg.slice(ini, fim).match(/^<rect[^>]*\/>/);
+  const corpo = svg.slice(ini + (fundo ? fundo[0].length : 0), fim);
+  const base = fundo ? fundo[0].replace(/fill="[^"]*"/, `fill="${COR.FUNDO}"`) : "";
+  return svg.slice(0, ini) + base + `<g opacity="0.25">${corpo}</g><rect x="30" y="8" width="84" height="24" rx="12" fill="${COR.TRILHO}"/>` + texto(aviso, COR.CREME, { y: 25, tam: 14 }) + "</svg>";
+}
 
 // src/estado.js
 import fs2 from "node:fs";
@@ -5144,7 +5152,7 @@ function ler(dir, agora = Date.now()) {
 }
 
 // src/sistema.js
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 var MAC = process.platform === "darwin";
 var WIN = process.platform === "win32";
 function osascript(script) {
@@ -5239,13 +5247,13 @@ return "ok"`);
 }
 var MENUS = {
   modelo: { mods: ["cmd", "shift"], tecla: "i" },
-  esforco: { mods: ["cmd", "shift"], tecla: "e" },
-  modo: { mods: ["cmd", "shift"], tecla: "m" }
+  esforco: { mods: ["cmd", "shift"], tecla: "e", soCode: true },
+  modo: { mods: ["cmd", "shift"], tecla: "m", soCode: true }
 };
 async function escolherNoMenu(menu, opcao) {
   const m = MENUS[menu];
   const n = Number(opcao);
-  if (!m || !Number.isInteger(n) || n < 1 || n > 9) return "invalido";
+  if (!m || !Number.isInteger(n) || n < 0 || n > 9) return "invalido";
   if (!MAC && !WIN) return "sem-suporte";
   const frente = await appNaFrente();
   if (frente === null) return "erro";
@@ -5253,19 +5261,85 @@ async function escolherNoMenu(menu, opcao) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
     const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}'); Start-Sleep -Milliseconds 350
-[System.Windows.Forms.SendKeys]::SendWait('${n}'); 'ok'`);
+[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
+${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+'ok'`);
     return r2 === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
   const r = await osascript(`tell application "System Events"
-  keystroke "${m.tecla}" using {${usando}}
+  keystroke "${m.tecla}" using {${usando}}${n ? `
   delay 0.35
-  keystroke "${n}"
+  keystroke "${n}"` : ""}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
+}
+var VIGIA_WIN = (pai) => `Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$A = [System.Windows.Automation.AutomationElement]
+$cond = New-Object System.Windows.Automation.AndCondition (
+  (New-Object System.Windows.Automation.PropertyCondition ($A::NameProperty, 'Code')),
+  (New-Object System.Windows.Automation.PropertyCondition ($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)))
+$sel = [System.Windows.Automation.SelectionItemPattern]::Pattern
+$el = $null; $h = 0; $ultimo = ''; $voltas = 0
+while ($true) {
+  if (-not (Get-Process -Id ${pai} -ErrorAction SilentlyContinue)) { exit }
+  $s = '?'; $espera = 800
+  try {
+    $p = Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+    if ($p) {
+      if ($p.MainWindowHandle -ne $h -or $voltas -ge 40) { $el = $null; $h = $p.MainWindowHandle; $voltas = 0 }
+      if (-not $el) { $el = $A::FromHandle($h).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) }
+      if ($el) { $s = if ($el.GetCurrentPattern($sel).Current.IsSelected) { 'code' } else { 'outra' } }
+      else { $espera = 3000 }
+    } else { $el = $null; $espera = 3000 }
+  } catch { $el = $null }
+  $voltas++
+  if ($s -ne $ultimo) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $ultimo = $s }
+  Start-Sleep -Milliseconds $espera
+}`;
+function vigiarAba(aoMudar) {
+  const fixo = process.env.CLAUDE_STATUS_ABA;
+  if (fixo) {
+    setImmediate(() => aoMudar(fixo === "code" || fixo === "outra" ? fixo : null));
+    return () => {
+    };
+  }
+  if (!WIN) return () => {
+  };
+  let proc = null, parado = false, falhas = 0;
+  const iniciar = () => {
+    if (parado) return;
+    proc = spawn(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", VIGIA_WIN(process.pid)],
+      { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }
+    );
+    let resto = "";
+    proc.stdout.on("data", (d) => {
+      falhas = 0;
+      const linhas = (resto + d).split(/\r?\n/);
+      resto = linhas.pop();
+      for (const l of linhas) aoMudar(l.trim() === "code" || l.trim() === "outra" ? l.trim() : null);
+    });
+    proc.on("error", () => {
+    });
+    proc.on("exit", () => {
+      aoMudar(null);
+      if (!parado && falhas++ < 5) setTimeout(iniciar, 5e3 * falhas);
+    });
+  };
+  iniciar();
+  const parar = () => {
+    parado = true;
+    try {
+      proc?.kill();
+    } catch {
+    }
+  };
+  process.on("exit", parar);
+  return parar;
 }
 
 // src/comandos.js
@@ -5573,11 +5647,31 @@ function svgDa(t) {
     const c = COMANDOS[indiceComando()];
     return comando(c.partes, indiceComando(), COMANDOS.length, Date.now() < destaqueAte);
   }
+  if (t.tipo === "menu") return desenhoMenu(t);
   if (t.tipo === "contexto") {
     const c = dados.contexto;
     return contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
   }
   return null;
+}
+var aba = null;
+var svgsMenu = /* @__PURE__ */ new Map();
+function svgIcone(nome) {
+  if (!/^[a-z0-9-]+$/.test(nome || "")) return null;
+  if (!svgsMenu.has(nome)) {
+    try {
+      svgsMenu.set(nome, fs5.readFileSync(path4.join(RAIZ, "assets", "teclas", `${nome}.svg`), "utf8"));
+    } catch {
+      svgsMenu.set(nome, null);
+    }
+  }
+  return svgsMenu.get(nome);
+}
+var foraDoCode = (t) => !!MENUS[t.settings.menu]?.soCode && aba === "outra";
+function desenhoMenu(t) {
+  const svg = svgIcone(t.settings.icone);
+  if (!svg) return null;
+  return foraDoCode(t) ? apagada(svg, "s\xF3 Code") : svg;
 }
 function desenhar(context, forcar = false) {
   const t = teclas.get(context);
@@ -5654,6 +5748,10 @@ async function tocar(jsn) {
   }
   if (t.tipo === "comandos") return executarComando(ctx);
   if (t.tipo === "menu") {
+    if (foraDoCode(t)) {
+      $UD.toast("Esta tecla s\xF3 funciona na aba Code do app Claude.");
+      return;
+    }
     const r = await escolherNoMenu(t.settings.menu, t.settings.opcao);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o n\xFAmero da op\xE7\xE3o desta tecla.");
@@ -5844,3 +5942,18 @@ conectar();
 setInterval(atualizar, 1e3);
 setInterval(conferirIntegracao, 60 * 1e3);
 iniciarUsoConta(caminhos().dir, usoPelaConta, log);
+var pararVigia = null;
+setInterval(() => {
+  const precisa = [...teclas.values()].some((t) => t.tipo === "menu" && MENUS[t.settings.menu]?.soCode);
+  if (precisa && !pararVigia) {
+    pararVigia = vigiarAba((a) => {
+      if (a === aba) return;
+      aba = a;
+      for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
+    });
+  } else if (!precisa && pararVigia) {
+    pararVigia();
+    pararVigia = null;
+    aba = null;
+  }
+}, 1e3);

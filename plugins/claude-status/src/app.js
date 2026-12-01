@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import UlanziApi from "./sdk/libs/ulanziApi.js";
 import * as desenho from "./render.js";
 import { ler } from "./estado.js";
-import { ativarApp, digitarComando, trocarSessao, escolherNoMenu } from "./sistema.js";
+import { ativarApp, digitarComando, trocarSessao, escolherNoMenu, MENUS, vigiarAba } from "./sistema.js";
 import { COMANDOS, normalizar, giro } from "./comandos.js";
 import { atualizarUso, iniciarUsoConta, ultimoResultado } from "./uso-conta.js";
 import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
@@ -88,11 +88,31 @@ function svgDa(t) {
     const c = COMANDOS[indiceComando()];
     return desenho.comando(c.partes, indiceComando(), COMANDOS.length, Date.now() < destaqueAte);
   }
+  if (t.tipo === "menu") return desenhoMenu(t);
   if (t.tipo === "contexto") {
     const c = dados.contexto;
     return desenho.contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
   }
   return null;
+}
+
+// Teclas "Opção de menu": o ícone vem do pacote (assets/teclas/<icone>.svg, escolhido pelo perfil).
+// Esforço e Modo só existem na aba Code; fora dela a tecla fica apagada. Sem "icone", fica o do perfil.
+let aba = null; // "code" | "outra" | null (não sabemos)
+const svgsMenu = new Map();
+function svgIcone(nome) {
+  if (!/^[a-z0-9-]+$/.test(nome || "")) return null;
+  if (!svgsMenu.has(nome)) {
+    try { svgsMenu.set(nome, fs.readFileSync(path.join(RAIZ, "assets", "teclas", `${nome}.svg`), "utf8")); }
+    catch { svgsMenu.set(nome, null); }
+  }
+  return svgsMenu.get(nome);
+}
+const foraDoCode = (t) => !!MENUS[t.settings.menu]?.soCode && aba === "outra";
+function desenhoMenu(t) {
+  const svg = svgIcone(t.settings.icone);
+  if (!svg) return null;
+  return foraDoCode(t) ? desenho.apagada(svg, "só Code") : svg;
 }
 
 function desenhar(context, forcar = false) {
@@ -181,6 +201,7 @@ async function tocar(jsn) {
 
   // Opção de menu (modelo, esforço, modo): abre o menu e aperta o número. Configurado pelo perfil.
   if (t.tipo === "menu") {
+    if (foraDoCode(t)) { $UD.toast("Esta tecla só funciona na aba Code do app Claude."); return; }
     const r = await escolherNoMenu(t.settings.menu, t.settings.opcao);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o número da opção desta tecla.");
@@ -376,3 +397,15 @@ conectar();
 setInterval(atualizar, 1000);
 setInterval(conferirIntegracao, 60 * 1000);
 iniciarUsoConta(caminhos().dir, usoPelaConta, log);
+// Vigia da aba só quando há tecla de Esforço ou Modo (consulta a cada ~1 s um PowerShell à parte).
+let pararVigia = null;
+setInterval(() => {
+  const precisa = [...teclas.values()].some((t) => t.tipo === "menu" && MENUS[t.settings.menu]?.soCode);
+  if (precisa && !pararVigia) {
+    pararVigia = vigiarAba((a) => {
+      if (a === aba) return;
+      aba = a;
+      for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
+    });
+  } else if (!precisa && pararVigia) { pararVigia(); pararVigia = null; aba = null; }
+}, 1000);
