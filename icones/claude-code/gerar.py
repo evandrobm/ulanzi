@@ -186,6 +186,33 @@ def radial(nome, partes=None):
     return tecla(texto(a, CREME, y=70, tam=tam) + texto(b, TERRA, y=70 + int(tam * 0.95), tam=tam))
 
 
+def modelo_tecla(nome, numero):
+    """Tecla de um modelo na pasta Modelo: o nome grande e o número do menu no canto."""
+    tam = min(46, int(128 / (0.6 * len(nome))))
+    return tecla(texto(nome, CREME, y=70 + int(tam * 0.36), tam=tam)
+                 + linha("M58 104 H86", TERRA, 7)
+                 + texto(str(numero), CINZA, y=34, tam=20, x=124, anchor="end"))
+
+
+def esforco_tecla(nivel, rotulo):
+    """Tecla de um nível de esforço (1 a 5): medidor com a parte até o nível em terracota e o ponteiro."""
+    import math
+    cx, cy, r = 72, 82, 40
+    def ponto(ang, raio=r):
+        a = math.radians(ang)
+        return cx + raio * math.cos(a), cy - raio * math.sin(a)
+    partes = []
+    for i in range(5):  # cinco segmentos do arco, de 180 a 0 graus
+        a0, a1 = 180 - i * 36 - 3, 180 - (i + 1) * 36 + 3
+        (x0, y0), (x1, y1) = ponto(a0), ponto(a1)
+        cor = TERRA if i < nivel else "#4A4640"
+        partes.append(linha(f"M{x0:.1f} {y0:.1f} A{r} {r} 0 0 1 {x1:.1f} {y1:.1f}", cor, 9).replace('stroke-linecap="round"', 'stroke-linecap="butt"'))
+    xa, ya = ponto(180 - (nivel - 0.5) * 36, 28)
+    partes.append(linha(f"M{cx} {cy} L{xa:.1f} {ya:.1f}", CREME, 6))
+    partes.append(f'<circle cx="{cx}" cy="{cy}" r="6" fill="{CREME}"/>')
+    return tecla("".join(partes) + texto(rotulo, CREME, y=124, tam=19))
+
+
 def navegacao(glifo, rotulo):
     return tecla(gl(glifo, TERRA) + texto(rotulo, tam=16), borda=TERRA)
 
@@ -297,6 +324,20 @@ ICONES = {
         '<rect x="30" y="36" width="70" height="62" rx="11" fill="#1F1E1C" stroke="#D97757" stroke-width="6"/>'
         + linha("M73 48 L57 86", CREME, 9)
         + texto("comandos", CREME, y=126, tam=17), borda=TERRA),
+    # Pasta Modelo: um modelo por tecla (número do menu Ctrl/Cmd+Shift+I) e um nível de esforço por tecla
+    "pasta-modelo": tecla(
+        '<rect x="44" y="20" width="64" height="58" rx="10" fill="none" stroke="#5C574F" stroke-width="5"/>'
+        '<rect x="38" y="28" width="64" height="58" rx="10" fill="#2E2B27" stroke="#8A8578" stroke-width="5"/>'
+        '<rect x="30" y="36" width="70" height="62" rx="11" fill="#1F1E1C" stroke="#D97757" stroke-width="6"/>'
+        + linha("M44 84 A21 21 0 0 1 86 84", CREME, 6) + linha("M65 84 L76 70", TERRA, 6)
+        + '<circle cx="65" cy="84" r="4" fill="#F0EEE6"/>'
+        + texto("modelo", CREME, y=126, tam=17), borda=TERRA),
+    "modelo-opus": modelo_tecla("opus", 1),
+    "modelo-fable": modelo_tecla("fable", 2),
+    "modelo-sonnet": modelo_tecla("sonnet", 3),
+    "modelo-haiku": modelo_tecla("haiku", 4),
+    **{f"esforco-{i}": esforco_tecla(i, r) for i, r in enumerate(["baixo", "médio", "alto", "extra", "máx"], 1)},
+    "menu-modelo": ferramenta("modelo", "menu"),
     # desktop página 2
     "cmd-compact": comando("compactar", "compact"),
     "cmd-context": comando("contexto", "context"),

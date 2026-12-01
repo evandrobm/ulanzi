@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.2.0"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.0"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -79,8 +79,8 @@ def texto(id_, nome, txt, enter=True, icone=None, rotulo=None):
     return {"Action": "com.ulanzi.ulanzideck.system.text", "ActionID": id_, "ActionParam": {"Text": txt, "Enter": enter},
             "LinkedTitle": True, "Name": nome, "Plugin": SISTEMA, "State": 0, "ViewParam": view(icone, rotulo)}
 
-def plugin(id_, acao, nome, icone):
-    return {"Action": f"com.evandrobm.ulanzi.claudestatus.{acao}", "ActionID": id_, "ActionParam": {},
+def plugin(id_, acao, nome, icone, param=None):
+    return {"Action": f"com.evandrobm.ulanzi.claudestatus.{acao}", "ActionID": id_, "ActionParam": param or {},
             "LinkedTitle": True, "Name": nome, "Plugin": PLUGIN, "State": 0, "ViewParam": view(icone, "")}
 
 # Menu radial "Comandos": 8 fatias que digitam o comando e dão Enter.
@@ -104,13 +104,16 @@ def comandos(id_, pre):
 MODO_COMANDOS = "pasta"
 PAGINA_PASTA = {"Name": "Página", "UUID": "com.ulanzi.deck.page", "Version": "1.0"}
 
-def pasta(id_, nome, pasta_uuid, icone):
-    return {"Action": "com.ulanzi.ulanzideck.page.folder", "ActionID": id_, "ActionParam": {"ProfileUUID": pasta_uuid},
+# AutoReturnAfterAction: opção "Voltar automaticamente à página anterior após concluir uma função nesta página"
+# (campo visto no perfil exportado pelo Evandro em 01/12/2026).
+def pasta(id_, nome, pasta_uuid, icone, volta_sozinha=True):
+    return {"Action": "com.ulanzi.ulanzideck.page.folder", "ActionID": id_,
+            "ActionParam": {"AutoReturnAfterAction": volta_sozinha, "ProfileUUID": pasta_uuid},
             "LinkedTitle": True, "Name": nome, "Plugin": PAGINA_PASTA, "ViewParam": view(icone)}
 
 def voltar(id_):
     return {"Action": "com.ulanzi.ulanzideck.page.back", "ActionID": id_, "ActionParam": {},
-            "LinkedTitle": True, "Name": "Voltar", "State": 0, "ViewParam": view("nav-voltar")}
+            "LinkedTitle": True, "Name": "Voltar", "Plugin": PAGINA_PASTA, "ViewParam": view("nav-voltar")}
 
 def pagina_comandos(so, p, tela_larga):
     """Pasta Comandos do D200H: um comando por tecla nas duas linhas de cima; embaixo Voltar
@@ -127,6 +130,30 @@ def pagina_comandos(so, p, tela_larga):
     teclas["Icon"] = {}  # os perfis exportados trazem essa chave vazia nas páginas de pasta
     return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
             "Icon": "", "Name": "Comandos"}
+
+# Pasta Modelo (ideia do Evandro em 01/12/2026): cada tecla abre o menu do app e aperta o número da opção,
+# pela ação "Opção de menu" do plugin (claude-status 0.3.0). Ordem dos menus vista no app em 01/12/2026.
+# O menu de esforço (Cmd/Ctrl+Shift+E) só existe na aba Code.
+MODELOS = [("Opus", "modelo-opus"), ("Fable", "modelo-fable"), ("Sonnet", "modelo-sonnet"), ("Haiku", "modelo-haiku")]
+ESFORCOS = ["Baixo", "Médio", "Alto", "Extra", "Máx"]
+
+def pagina_modelo(so, p, tela_larga):
+    k = lambda pos: uid(p, "pasta-modelo", pos)
+    teclas = {}
+    for i, (nome, ic) in enumerate(MODELOS):
+        pos = f"{i}_0"
+        teclas[pos] = plugin(k(pos), "menu", f"Modelo {nome}", ic, {"menu": "modelo", "opcao": i + 1})
+    teclas["4_0"] = hotkey(k("4_0"), "Menu de modelos", atalho(so, ["cmd", "shift"], "i"), "menu-modelo")
+    for i, nome in enumerate(ESFORCOS):
+        pos = f"{i}_1"
+        teclas[pos] = plugin(k(pos), "menu", f"Esforço {nome}", f"esforco-{i + 1}", {"menu": "esforco", "opcao": i + 1})
+    teclas["0_2"] = voltar(k("0_2"))
+    teclas["1_2"] = plugin(k("1_2"), "uso", "Uso do plano", "uso-5h")
+    teclas["2_2"] = plugin(k("2_2"), "contexto", "Contexto", "uso-contexto")
+    teclas["3_2"] = dict(tela_larga, ActionID=k("3_2"))
+    teclas["Icon"] = {}
+    return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
+            "Icon": "", "Name": "Modelo"}
 
 # Linha do meio, teclas 0_1 a 2_1. Eram Chat/Cowork/Code com Cmd/Ctrl+1/2/3, mas esses atalhos
 # só trocam o item fixado, no Mac e no Windows (teste do Evandro em 01/12/2026). Opções com atalhos
@@ -158,7 +185,7 @@ def pagina_d200h(so):
         "4_0": hotkey(k("4_0"), "Nova sessão", hk(["cmd"], "n"), "nova-sessao"),
         **linha_do_meio(so, k),
         "3_1": hotkey(k("3_1"), "Modo", hk(["cmd", "shift"], "m"), "modo"),
-        "4_1": hotkey(k("4_1"), "Modelo", hk(["cmd", "shift"], "i"), "modelo"),
+        "4_1": pasta(k("4_1"), "Modelo", uid(p, "pasta-modelo"), "pasta-modelo"),
         "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "pasta-comandos") if MODO_COMANDOS == "pasta"
                 else plugin(k("0_2"), "comandos", "Comandos", "radial-compact") if MODO_COMANDOS == "dial"
                 else comandos(k("0_2"), p)),
@@ -172,6 +199,7 @@ def pagina_d200h(so):
     pagina = {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
               "Icon": "", "Name": "Claude"}
     pastas = {uid(p, "pasta-comandos"): pagina_comandos(so, p, teclas["3_2"])} if MODO_COMANDOS == "pasta" else {}
+    pastas[uid(p, "pasta-modelo")] = pagina_modelo(so, p, teclas["3_2"])
     return pagina, pastas
 
 # ---------------------------------------------------------------- D100H
