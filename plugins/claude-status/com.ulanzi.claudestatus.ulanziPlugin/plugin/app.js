@@ -3777,7 +3777,8 @@ var require_websocket_server = __commonJS({
 });
 
 // src/app.js
-import path3 from "node:path";
+import fs5 from "node:fs";
+import path4 from "node:path";
 import { fileURLToPath } from "node:url";
 
 // node_modules/ws/wrapper.mjs
@@ -4460,7 +4461,7 @@ var UlanziApi = class extends EventEmitter {
    * @param {string} path  必传 | 本地图片路径，⽀持打开插件根⽬录下的url链接（以/ ./ 起始的链接）
    * @param {string} text 可选 | icon是否显示文字
    */
-  setPathIcon(context, path4, text) {
+  setPathIcon(context, path5, text) {
     const { uuid, key, actionid } = this.decodeContext(context);
     this.send(Events.STATE, {
       param: {
@@ -4470,7 +4471,7 @@ var UlanziApi = class extends EventEmitter {
             key,
             actionid,
             type: 2,
-            path: path4,
+            path: path5,
             textData: text || "",
             showtext: text ? true : false
           }
@@ -4921,14 +4922,14 @@ function tempoAte(ms, agora = Date.now()) {
   if (h > 0) return `${h}h${String(m).padStart(2, "0")}`;
   return `${m}min`;
 }
-function uso(janela, pct, reseta) {
+function uso(janela2, pct, reseta) {
   if (pct === null || pct === void 0) {
-    return tecla(texto(janela, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto("--", COR.CINZA, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + texto("sem dados", COR.CINZA, { y: 128, tam: 15, peso: 500 }));
+    return tecla(texto(janela2, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto("--", COR.CINZA, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + texto("sem dados", COR.CINZA, { y: 128, tam: 15, peso: 500 }));
   }
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   const cor = p >= 80 ? COR.TIJOLO : COR.TERRA;
   const w = Math.max(p > 0 ? 10 : 0, Math.round(104 * p / 100));
-  return tecla(texto(janela, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto(`${p}%`, COR.CREME, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + (w ? `<rect x="20" y="90" width="${w}" height="10" rx="5" fill="${cor}"/>` : "") + (reseta ? texto(`\u21BA ${reseta}`, COR.CINZA, { y: 128, tam: 16, peso: 500 }) : ""));
+  return tecla(texto(janela2, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto(`${p}%`, COR.CREME, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + (w ? `<rect x="20" y="90" width="${w}" height="10" rx="5" fill="${cor}"/>` : "") + (reseta ? texto(`\u21BA ${reseta}`, COR.CINZA, { y: 128, tam: 16, peso: 500 }) : ""));
 }
 function contexto(pct, rotulo = "contexto") {
   const trilho = `<circle cx="72" cy="60" r="34" fill="none" stroke="${COR.TRILHO}" stroke-width="10"/>`;
@@ -4990,6 +4991,44 @@ function lerJson(arquivo) {
   }
 }
 var nomeProjeto = (cwd) => cwd ? path.basename(cwd) : "";
+var cacheTranscricao = /* @__PURE__ */ new Map();
+function tokensDaTranscricao(arquivo) {
+  let st;
+  try {
+    st = fs2.statSync(arquivo);
+  } catch {
+    return null;
+  }
+  const c = cacheTranscricao.get(arquivo);
+  if (c && c.mtime === st.mtimeMs && c.tamanho === st.size) return c.tokens;
+  let tokens = null;
+  try {
+    const ler2 = Math.min(st.size, 512 * 1024);
+    const fd = fs2.openSync(arquivo, "r");
+    const buf = Buffer.alloc(ler2);
+    fs2.readSync(fd, buf, 0, ler2, st.size - ler2);
+    fs2.closeSync(fd);
+    const linhas = buf.toString("utf8").split("\n");
+    for (let i = linhas.length - 1; i >= 0 && tokens === null; i--) {
+      if (!linhas[i].includes('"usage"')) continue;
+      let d;
+      try {
+        d = JSON.parse(linhas[i]);
+      } catch {
+        continue;
+      }
+      const u = d?.message?.usage;
+      if (d.type !== "assistant" || d.isSidechain || !u) continue;
+      tokens = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+    }
+  } catch {
+  }
+  cacheTranscricao.set(arquivo, { mtime: st.mtimeMs, tamanho: st.size, tokens });
+  return tokens;
+}
+function janelaContexto(tokens, modelo = "") {
+  return /1m/i.test(modelo) || tokens > 2e5 ? 1e6 : 2e5;
+}
 function ler(dir, agora = Date.now()) {
   const sessoes = lerPasta(path.join(dir, "sessions")).filter((s) => s && s.state && agora - (s.updated_at || 0) < VELHO).map((s) => {
     let state = s.state;
@@ -5010,15 +5049,23 @@ function ler(dir, agora = Date.now()) {
     };
   }
   const lim = lerJson(path.join(dir, "limits.json"));
-  const janela = (j) => {
+  const janela2 = (j) => {
     if (!j || typeof j.pct !== "number") return null;
     if (j.resets_at && j.resets_at <= agora) return { pct: 0, resets_at: null, zerou: true };
     return { pct: j.pct, resets_at: j.resets_at || null };
   };
-  const limites = { cinco: janela(lim?.five_hour), semana: janela(lim?.seven_day), updated_at: lim?.updated_at || 0 };
+  const limites = { cinco: janela2(lim?.five_hour), semana: janela2(lim?.seven_day), updated_at: lim?.updated_at || 0 };
   const linhas = lerPasta(path.join(dir, "statusline")).filter((l2) => l2 && agora - (l2.updated_at || 0) < VELHO).sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
   const l = linhas[0];
-  const contexto2 = l ? { pct: typeof l.context_pct === "number" ? l.context_pct : null, projeto: nomeProjeto(l.cwd), modelo: l.model || "" } : null;
+  let contexto2 = l ? { pct: typeof l.context_pct === "number" ? l.context_pct : null, projeto: nomeProjeto(l.cwd), modelo: l.model || "", updated_at: l.updated_at } : null;
+  const recente = [...sessoes].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0))[0];
+  if (recente?.transcript && (!contexto2 || contexto2.pct === null || (recente.updated_at || 0) > (contexto2.updated_at || 0) + 5e3)) {
+    const tokens = tokensDaTranscricao(recente.transcript);
+    if (tokens !== null) {
+      const janela3 = janelaContexto(tokens, recente.model);
+      contexto2 = { pct: 100 * tokens / janela3, tokens, janela: janela3, projeto: nomeProjeto(recente.cwd), modelo: recente.model || "", fonte: "transcricao" };
+    }
+  }
   return { status: status2, limites, contexto: contexto2, sessoes };
 }
 
@@ -5054,30 +5101,110 @@ return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
 
-// com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs
+// src/uso-conta.js
+import { execFile as execFile2 } from "node:child_process";
 import fs3 from "node:fs";
 import os from "node:os";
 import path2 from "node:path";
+var URL_USO = "https://api.anthropic.com/api/oauth/usage";
+var INTERVALO = 3 * 60 * 1e3;
+function tokenDoArquivo() {
+  const base = process.env.CLAUDE_CONFIG_DIR || path2.join(os.homedir(), ".claude");
+  try {
+    const j = JSON.parse(fs3.readFileSync(path2.join(base, ".credentials.json"), "utf8"));
+    return j?.claudeAiOauth?.accessToken || null;
+  } catch {
+    return null;
+  }
+}
+function tokenDoKeychain() {
+  return new Promise((ok) => {
+    const conta = process.env.USER || os.userInfo().username;
+    execFile2(
+      "/usr/bin/security",
+      ["find-generic-password", "-s", "Claude Code-credentials", "-a", conta, "-w"],
+      { timeout: 1e4 },
+      (err, stdout) => {
+        if (err) return ok(null);
+        try {
+          ok(JSON.parse(String(stdout).trim())?.claudeAiOauth?.accessToken || null);
+        } catch {
+          ok(null);
+        }
+      }
+    );
+  });
+}
+async function lerToken() {
+  return tokenDoArquivo() || (process.platform === "darwin" ? await tokenDoKeychain() : null);
+}
+var janela = (j) => {
+  if (!j || typeof j.utilization !== "number") return null;
+  const t = j.resets_at ? Date.parse(j.resets_at) : NaN;
+  return { pct: j.utilization, resets_at: isNaN(t) ? null : t };
+};
+async function atualizarUso(dir) {
+  const token = await lerToken();
+  if (!token) return "sem-login";
+  let r;
+  try {
+    r = await fetch(URL_USO, {
+      headers: { Authorization: `Bearer ${token}`, "anthropic-beta": "oauth-2025-04-20" },
+      signal: AbortSignal.timeout(1e4)
+    });
+  } catch {
+    return "sem-rede";
+  }
+  if (r.status === 401 || r.status === 403) return "login-expirado";
+  if (!r.ok) return `http-${r.status}`;
+  const j = await r.json().catch(() => null);
+  if (!j) return "resposta-invalida";
+  const limites = { five_hour: janela(j.five_hour), seven_day: janela(j.seven_day), updated_at: Date.now(), fonte: "conta" };
+  const arq = path2.join(dir, "limits.json");
+  fs3.mkdirSync(dir, { recursive: true });
+  fs3.writeFileSync(`${arq}.tmp`, JSON.stringify(limites));
+  fs3.renameSync(`${arq}.tmp`, arq);
+  return "ok";
+}
+function iniciarUsoConta(dir, ligado, log2 = () => {
+}) {
+  let ultimo = "";
+  const ciclo = async () => {
+    if (!ligado()) return;
+    const r = await atualizarUso(dir).catch((e) => `erro: ${e.message}`);
+    if (r !== ultimo) {
+      log2(`uso pela conta: ${r}`);
+      ultimo = r;
+    }
+  };
+  ciclo();
+  return setInterval(ciclo, INTERVALO);
+}
+
+// com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs
+import fs4 from "node:fs";
+import os2 from "node:os";
+import path3 from "node:path";
 var VERSAO = 1;
 var MARCA_HOOK = "ulanzi-hook.mjs";
 var MARCA_STATUS = "ulanzi-statusline.mjs";
 var EVENTOS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "PreCompact", "SessionEnd"];
 function caminhos() {
-  const base = process.env.CLAUDE_CONFIG_DIR || path2.join(os.homedir(), ".claude");
-  const dir = path2.join(base, "ulanzi");
+  const base = process.env.CLAUDE_CONFIG_DIR || path3.join(os2.homedir(), ".claude");
+  const dir = path3.join(base, "ulanzi");
   return {
     base,
     dir,
-    bin: path2.join(dir, "bin"),
-    settings: path2.join(base, "settings.json"),
-    config: path2.join(dir, "config.json")
+    bin: path3.join(dir, "bin"),
+    settings: path3.join(base, "settings.json"),
+    config: path3.join(dir, "config.json")
   };
 }
 var aspas = (p) => `"${p}"`;
 function lerJson2(arquivo, padrao) {
   let texto2;
   try {
-    texto2 = fs3.readFileSync(arquivo, "utf8");
+    texto2 = fs4.readFileSync(arquivo, "utf8");
   } catch {
     return padrao;
   }
@@ -5085,10 +5212,10 @@ function lerJson2(arquivo, padrao) {
   return JSON.parse(texto2);
 }
 function gravarJson(arquivo, obj) {
-  fs3.mkdirSync(path2.dirname(arquivo), { recursive: true });
+  fs4.mkdirSync(path3.dirname(arquivo), { recursive: true });
   const tmp = `${arquivo}.ulanzi.tmp`;
-  fs3.writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n");
-  fs3.renameSync(tmp, arquivo);
+  fs4.writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n");
+  fs4.renameSync(tmp, arquivo);
 }
 var ehNosso = (h, marca) => typeof h?.command === "string" && h.command.includes(marca);
 function tirarNossosHooks(settings) {
@@ -5116,7 +5243,7 @@ function verificar() {
     config = lerJson2(c.config, {});
   } catch {
   }
-  const nodeOk = !config.node || fs3.existsSync(config.node);
+  const nodeOk = !config.node || fs4.existsSync(config.node);
   return {
     instalado: hooks.length === EVENTOS.length && statusline && nodeOk,
     hooks: hooks.length,
@@ -5130,16 +5257,16 @@ function instalar(origem, node = process.execPath) {
   const c = caminhos();
   const settings = lerJson2(c.settings, {});
   if (typeof settings !== "object" || Array.isArray(settings)) throw new Error("settings.json n\xE3o \xE9 um objeto JSON");
-  fs3.mkdirSync(c.bin, { recursive: true });
-  for (const f of [MARCA_HOOK, MARCA_STATUS]) fs3.copyFileSync(path2.join(origem, f), path2.join(c.bin, f));
+  fs4.mkdirSync(c.bin, { recursive: true });
+  for (const f of [MARCA_HOOK, MARCA_STATUS]) fs4.copyFileSync(path3.join(origem, f), path3.join(c.bin, f));
   let backup = null;
-  if (fs3.existsSync(c.settings)) {
+  if (fs4.existsSync(c.settings)) {
     const carimbo = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
     backup = `${c.settings}.antes-ulanzi-${carimbo}`;
-    fs3.copyFileSync(c.settings, backup);
+    fs4.copyFileSync(c.settings, backup);
   }
-  const cmdHook = `${aspas(node)} ${aspas(path2.join(c.bin, MARCA_HOOK))}`;
-  const cmdStatus = `${aspas(node)} ${aspas(path2.join(c.bin, MARCA_STATUS))}`;
+  const cmdHook = `${aspas(node)} ${aspas(path3.join(c.bin, MARCA_HOOK))}`;
+  const cmdStatus = `${aspas(node)} ${aspas(path3.join(c.bin, MARCA_STATUS))}`;
   tirarNossosHooks(settings);
   settings.hooks = settings.hooks || {};
   for (const ev of EVENTOS) {
@@ -5164,10 +5291,10 @@ function remover() {
   const c = caminhos();
   const settings = lerJson2(c.settings, {});
   let backup = null;
-  if (fs3.existsSync(c.settings)) {
+  if (fs4.existsSync(c.settings)) {
     const carimbo = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
     backup = `${c.settings}.antes-remover-ulanzi-${carimbo}`;
-    fs3.copyFileSync(c.settings, backup);
+    fs4.copyFileSync(c.settings, backup);
   }
   tirarNossosHooks(settings);
   let config = {};
@@ -5180,8 +5307,8 @@ function remover() {
     else delete settings.statusLine;
   }
   gravarJson(c.settings, settings);
-  fs3.rmSync(c.bin, { recursive: true, force: true });
-  fs3.rmSync(c.config, { force: true });
+  fs4.rmSync(c.bin, { recursive: true, force: true });
+  fs4.rmSync(c.config, { force: true });
   return { backup, settings: c.settings };
 }
 
@@ -5189,8 +5316,8 @@ function remover() {
 var UUID = "com.evandrobm.ulanzi.claudestatus";
 var ACAO = { status: `${UUID}.status`, uso: `${UUID}.uso`, contexto: `${UUID}.contexto` };
 var TIPO = Object.fromEntries(Object.entries(ACAO).map(([k, v]) => [v, k]));
-var RAIZ = path3.resolve(path3.dirname(fileURLToPath(import.meta.url)), "..");
-var PASTA_HOOKS = path3.join(RAIZ, "hooks");
+var RAIZ = path4.resolve(path4.dirname(fileURLToPath(import.meta.url)), "..");
+var PASTA_HOOKS = path4.join(RAIZ, "hooks");
 var Api = class extends UlanziApi {
   send(cmd, params) {
     const ws = this.websocket;
@@ -5345,7 +5472,16 @@ $UD.onSendToPlugin((jsn) => {
   const pedido = jsn.payload || jsn.param || {};
   const ctx = jsn.context;
   const responder = (extra = {}) => $UD.sendToPropertyInspector({ tipo: "integracao", ...verificarSeguro(), ...extra }, ctx);
-  if (pedido.acao === "verificar") return responder();
+  if (pedido.acao === "verificar") return responder({ uso_pela_conta: usoPelaConta() });
+  if (pedido.acao === "uso-conta") {
+    gravarConfig({ uso_pela_conta: !!pedido.ligado });
+    if (!pedido.ligado) return responder({ uso_pela_conta: false });
+    atualizarUso(caminhos().dir).then((r) => {
+      atualizar();
+      responder({ uso_pela_conta: true, uso_resultado: r });
+    }).catch((e) => responder({ uso_pela_conta: true, uso_resultado: e.message }));
+    return;
+  }
   if (pedido.acao === "remover") {
     try {
       const r = remover();
@@ -5369,6 +5505,19 @@ $UD.onSendToPlugin((jsn) => {
     }
   }
 });
+function lerConfig() {
+  try {
+    return JSON.parse(fs5.readFileSync(caminhos().config, "utf8"));
+  } catch {
+    return {};
+  }
+}
+function gravarConfig(mudancas) {
+  const c = { ...lerConfig(), ...mudancas };
+  fs5.mkdirSync(path4.dirname(caminhos().config), { recursive: true });
+  fs5.writeFileSync(caminhos().config, JSON.stringify(c, null, 2) + "\n");
+}
+var usoPelaConta = () => lerConfig().uso_pela_conta !== false;
 function verificarSeguro() {
   try {
     return verificar();
@@ -5399,3 +5548,4 @@ $UD.onConnected(() => {
 conectar();
 setInterval(atualizar, 1e3);
 setInterval(conferirIntegracao, 60 * 1e3);
+iniciarUsoConta(caminhos().dir, usoPelaConta, log);

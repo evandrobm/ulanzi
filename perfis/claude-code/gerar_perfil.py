@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.1.0"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.1.1"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -84,9 +84,10 @@ def plugin(id_, acao, nome, icone):
             "LinkedTitle": True, "Name": nome, "Plugin": PLUGIN, "State": 0, "ViewParam": view(icone, "")}
 
 # Menu radial "Comandos": 8 fatias que digitam o comando e dão Enter.
-RADIAL = [("/compact", "cmd-compact"), ("/clear", "cmd-clear"), ("/context", "cmd-context"), ("/usage", "cmd-usage"),
-          ("/code-review", "cmd-code-review"), ("/simplify", "cmd-simplify"), ("/resume", "cmd-resume"),
-          ("Faça commit das mudanças", "commit")]
+# Ícones próprios das fatias (radial-*): só a palavra, grande, porque a fatia aparece pequena na tela.
+RADIAL = [("/compact", "radial-compact"), ("/clear", "radial-clear"), ("/context", "radial-context"), ("/usage", "radial-usage"),
+          ("/code-review", "radial-review"), ("/simplify", "radial-simplify"), ("/resume", "radial-resume"),
+          ("Faça commit das mudanças", "radial-commit")]
 
 def comandos(id_, pre):
     fatias = []

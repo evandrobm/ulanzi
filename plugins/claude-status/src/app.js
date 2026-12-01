@@ -3,12 +3,14 @@
 //   Status   - o Claude está trabalhando, esperando você, pronto...; toque traz o app para a frente
 //   Uso      - limite de 5 horas ou da semana; toque alterna
 //   Contexto - anel de contexto da sessão ativa; toque digita /compact
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import UlanziApi from "./sdk/libs/ulanziApi.js";
 import * as desenho from "./render.js";
 import { ler } from "./estado.js";
 import { ativarApp, digitarComando } from "./sistema.js";
+import { atualizarUso, iniciarUsoConta } from "./uso-conta.js";
 import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
 
 const UUID = "com.evandrobm.ulanzi.claudestatus";
@@ -196,7 +198,15 @@ $UD.onSendToPlugin((jsn) => {
   const pedido = jsn.payload || jsn.param || {};
   const ctx = jsn.context;
   const responder = (extra = {}) => $UD.sendToPropertyInspector({ tipo: "integracao", ...verificarSeguro(), ...extra }, ctx);
-  if (pedido.acao === "verificar") return responder();
+  if (pedido.acao === "verificar") return responder({ uso_pela_conta: usoPelaConta() });
+  if (pedido.acao === "uso-conta") {
+    gravarConfig({ uso_pela_conta: !!pedido.ligado });
+    if (!pedido.ligado) return responder({ uso_pela_conta: false });
+    atualizarUso(caminhos().dir)
+      .then((r) => { atualizar(); responder({ uso_pela_conta: true, uso_resultado: r }); })
+      .catch((e) => responder({ uso_pela_conta: true, uso_resultado: e.message }));
+    return;
+  }
   if (pedido.acao === "remover") {
     try {
       const r = remover();
@@ -220,6 +230,18 @@ $UD.onSendToPlugin((jsn) => {
     }
   }
 });
+
+// Opção "uso pela conta" (para o app desktop, que não roda a status line). Fica no config.json da integração.
+function lerConfig() {
+  try { return JSON.parse(fs.readFileSync(caminhos().config, "utf8")); } catch { return {}; }
+}
+function gravarConfig(mudancas) {
+  const c = { ...lerConfig(), ...mudancas };
+  fs.mkdirSync(path.dirname(caminhos().config), { recursive: true });
+  fs.writeFileSync(caminhos().config, JSON.stringify(c, null, 2) + "\n");
+}
+// Ligado por padrão (escolha do Evandro em 01/12/2026); dá para desligar na tecla Status.
+const usoPelaConta = () => lerConfig().uso_pela_conta !== false;
 
 function verificarSeguro() {
   try { return verificar(); } catch (e) { return { instalado: false, erro: e.message }; }
@@ -247,3 +269,4 @@ $UD.onConnected(() => { tentativas = 0; });
 conectar();
 setInterval(atualizar, 1000);
 setInterval(conferirIntegracao, 60 * 1000);
+iniciarUsoConta(caminhos().dir, usoPelaConta, log);

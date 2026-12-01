@@ -37,6 +37,42 @@ function lerJson(arquivo) {
 
 const nomeProjeto = (cwd) => (cwd ? path.basename(cwd) : "");
 
+// ---------- contexto lido da transcrição ----------
+// O app desktop não roda a status line. Então lemos o uso de tokens da última resposta
+// direto do arquivo da conversa (transcript_path, que o hook grava).
+const cacheTranscricao = new Map(); // caminho -> { mtime, tamanho, tokens }
+
+function tokensDaTranscricao(arquivo) {
+  let st;
+  try { st = fs.statSync(arquivo); } catch { return null; }
+  const c = cacheTranscricao.get(arquivo);
+  if (c && c.mtime === st.mtimeMs && c.tamanho === st.size) return c.tokens;
+  let tokens = null;
+  try {
+    const ler = Math.min(st.size, 512 * 1024); // só o fim do arquivo
+    const fd = fs.openSync(arquivo, "r");
+    const buf = Buffer.alloc(ler);
+    fs.readSync(fd, buf, 0, ler, st.size - ler);
+    fs.closeSync(fd);
+    const linhas = buf.toString("utf8").split("\n");
+    for (let i = linhas.length - 1; i >= 0 && tokens === null; i--) {
+      if (!linhas[i].includes('"usage"')) continue;
+      let d;
+      try { d = JSON.parse(linhas[i]); } catch { continue; }
+      const u = d?.message?.usage;
+      if (d.type !== "assistant" || d.isSidechain || !u) continue;
+      tokens = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+    }
+  } catch {}
+  cacheTranscricao.set(arquivo, { mtime: st.mtimeMs, tamanho: st.size, tokens });
+  return tokens;
+}
+
+/** Janela de contexto: 1M se o modelo indicar ou se já passou de 200 mil tokens. */
+export function janelaContexto(tokens, modelo = "") {
+  return /1m/i.test(modelo) || tokens > 200000 ? 1000000 : 200000;
+}
+
 /**
  * @param {string} dir ~/.claude/ulanzi
  * @returns {{status, limites, contexto, sessoes}}
@@ -80,7 +116,17 @@ export function ler(dir, agora = Date.now()) {
     .filter((l) => l && agora - (l.updated_at || 0) < VELHO)
     .sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
   const l = linhas[0];
-  const contexto = l ? { pct: typeof l.context_pct === "number" ? l.context_pct : null, projeto: nomeProjeto(l.cwd), modelo: l.model || "" } : null;
+  let contexto = l ? { pct: typeof l.context_pct === "number" ? l.context_pct : null, projeto: nomeProjeto(l.cwd), modelo: l.model || "", updated_at: l.updated_at } : null;
+
+  // Sem status line recente (app desktop): usa a sessão mais recente dos hooks e a transcrição dela.
+  const recente = [...sessoes].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0))[0];
+  if (recente?.transcript && (!contexto || contexto.pct === null || (recente.updated_at || 0) > (contexto.updated_at || 0) + 5000)) {
+    const tokens = tokensDaTranscricao(recente.transcript);
+    if (tokens !== null) {
+      const janela = janelaContexto(tokens, recente.model);
+      contexto = { pct: (100 * tokens) / janela, tokens, janela, projeto: nomeProjeto(recente.cwd), modelo: recente.model || "", fonte: "transcricao" };
+    }
+  }
 
   return { status, limites, contexto, sessoes };
 }

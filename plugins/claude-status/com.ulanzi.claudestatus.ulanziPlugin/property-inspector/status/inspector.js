@@ -30,8 +30,16 @@ $UD.onConnected(() => {
     $UD.sendToPlugin({ acao: "remover" });
   });
 
+  $("usoConta").addEventListener("change", () => {
+    $("retornoUso").className = "retorno";
+    $("retornoUso").textContent = $("usoConta").checked ? t("Checking") : "";
+    $UD.sendToPlugin({ acao: "uso-conta", ligado: $("usoConta").checked });
+  });
+
   $UD.sendToPlugin({ acao: "verificar" });
 });
+
+const MSG_USO = { ok: "UsageOk", "sem-login": "UsageNoLogin", "login-expirado": "UsageExpired", "sem-rede": "UsageNoNetwork" };
 
 function carregar(param) {
   if (!param || typeof param !== "object") return;
@@ -53,6 +61,11 @@ $UD.onSendToPropertyInspector((jsn) => {
   $("conectar").disabled = false;
   $("desconectar").disabled = false;
   $("desconectar").classList.toggle("hidden", !ok);
+  if (typeof r.uso_pela_conta === "boolean") $("usoConta").checked = r.uso_pela_conta;
+  if (r.uso_resultado) {
+    $("retornoUso").className = "retorno" + (r.uso_resultado === "ok" ? "" : " erro");
+    $("retornoUso").textContent = t(MSG_USO[r.uso_resultado] || "UsageFailed") + (MSG_USO[r.uso_resultado] ? "" : ` (${r.uso_resultado})`);
+  }
   if (r.mensagem === "ok") {
     $("retorno").className = "retorno";
     $("retorno").textContent = t("Done");

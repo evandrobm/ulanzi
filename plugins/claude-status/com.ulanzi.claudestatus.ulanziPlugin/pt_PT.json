@@ -30,6 +30,14 @@
     "Auto": "App da sessão (automático)",
     "None": "Não fazer nada",
     "Disconnect": "Desconectar",
-    "Removed": "Desconectado. A sua status line anterior voltou."
+    "Removed": "Desconectado. A sua status line anterior voltou.",
+    "Usage": "Uso",
+    "UsageFromAccount": "Mostrar o uso do plano no app desktop",
+    "UsageFromAccountHelp": "O app desktop não roda a status line. Com isto ligado, o plugin usa o login do Claude Code já salvo neste computador para perguntar à Anthropic o seu uso a cada 3 minutos. O token só vai para a própria Anthropic.",
+    "UsageOk": "Uso carregado.",
+    "UsageNoLogin": "Não achei o login do Claude Code neste computador.",
+    "UsageExpired": "Login expirado. Abra o Claude Code para entrar de novo.",
+    "UsageNoNetwork": "Não consegui falar com a Anthropic.",
+    "UsageFailed": "Não consegui ler o uso"
   }
 }

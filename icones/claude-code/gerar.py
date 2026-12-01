@@ -161,6 +161,13 @@ def comando(glifo, nome):
     return tecla(gl(glifo, CINZA) + texto(cmd(nome), tam=19 if len(nome) <= 7 else 16 if len(nome) <= 9 else 14))
 
 
+def radial(nome, barra=True):
+    """Fatia do menu radial (Janela pop-up de funções): só a palavra, bem grande, para ler de longe."""
+    tam = min(46, int(138 / (0.6 * len(nome))))
+    marca = linha("M54 104 H90", TERRA, 8) if barra else ""
+    return tecla(texto(nome, CREME, y=72 + tam // 3, tam=tam) + marca)
+
+
 def navegacao(glifo, rotulo):
     return tecla(gl(glifo, TERRA) + texto(rotulo, tam=16), borda=TERRA)
 
@@ -238,6 +245,14 @@ def fundo_largo(nome, sub):
 
 
 ICONES = {
+    "radial-compact": radial("compact"),
+    "radial-clear": radial("clear"),
+    "radial-context": radial("context"),
+    "radial-usage": radial("usage"),
+    "radial-review": radial("review"),
+    "radial-simplify": radial("simplify"),
+    "radial-resume": radial("resume"),
+    "radial-commit": radial("commit", barra=False),
     # comum / desktop página 1
     "parar": controle("parar", "parar"),
     "nova-sessao": controle("mais", "nova"),

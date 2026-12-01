@@ -83,6 +83,8 @@ async function main() {
     event: e.hook_event_name,
     tool: e.tool_name || undefined,
     cwd: e.cwd || anterior.cwd || "",
+    transcript: e.transcript_path || anterior.transcript || "",
+    model: (typeof e.model === "string" ? e.model : e.model?.id) || anterior.model || "",
     app: anterior.app || appDaSessao(),
     entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT || anterior.entrypoint || "",
     started_at: anterior.started_at || Date.now(),

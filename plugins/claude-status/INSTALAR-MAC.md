@@ -74,7 +74,7 @@ Para o Contexto conseguir digitar, o macOS pede uma permissão uma vez: Ajustes 
 Estas são as dúvidas que só o seu Mac responde:
 
 1. **App desktop, aba Code:** a tecla Status muda de estado? (os hooks devem rodar nas sessões locais.)
-2. **App desktop, aba Code:** Uso e Contexto aparecem? Eles dependem da status line, e ainda não sei se o app desktop a executa. No terminal (Warp ou Terminal) ela funciona.
+2. **App desktop, aba Code:** Uso e Contexto aparecem? O app desktop não roda a status line, então desde a versão 0.1.1 o Contexto é lido do arquivo da conversa e o Uso é consultado na sua conta (veja abaixo).
 3. **Uso:** o seu plano mostra os limites? (`rate_limits` só vem para quem assina Pro ou Max.)
 4. **Visual:** o texto aparece certinho nas teclas? O desenho é um SVG que o próprio Studio rasteriza. Se a fonte ou os acentos ficarem estranhos, eu troco para PNG.
 5. Uma foto do deck funcionando, se der.
@@ -114,7 +114,8 @@ O D100H segue a tabela do [plano do perfil](../../perfis/claude-code/README.md#d
 | A categoria Claude Status não aparece | A pasta precisa estar direto em `Plugins/`, com o `manifest.json` dentro dela (não uma pasta dentro da outra). Feche e abra o Studio. |
 | A tecla fica em "conectar" mesmo depois do botão | Abra uma sessão nova do Claude Code e mande um pedido. Confira se `~/.claude/ulanzi/sessions/` ganhou um arquivo. |
 | O botão Conectar dá erro de `settings.json` | O arquivo tem algum erro de JSON. Nada foi alterado. Me mande o erro. |
-| Uso fica em "sem dados" | A status line ainda não rodou. No terminal, a linha de baixo do Claude Code deve mostrar algo como `Opus · ctx 12% · 5h 7%`. |
+| Uso fica em "sem dados" | Na configuração da tecla Status, veja a mensagem embaixo de **Mostrar o uso do plano no app desktop** (vem ligado). "Sem login" quer dizer que o plugin não achou o login do Claude Code: abra o Claude Code no terminal uma vez e faça login. No terminal, a status line também grava o uso. |
+| Contexto fica em "--" no app desktop | Clique em **Reinstalar conexão** na tecla Status (o hook novo guarda o arquivo da conversa) e mande uma mensagem numa sessão nova. |
 | Quero tirar tudo | Botão **Desconectar** na configuração da Status. Depois apague a pasta do plugin em `Plugins/`. |
 
 Os arquivos de estado ficam em `~/.claude/ulanzi/` e podem ser apagados a qualquer momento.

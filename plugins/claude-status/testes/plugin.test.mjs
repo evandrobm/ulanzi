@@ -150,3 +150,52 @@ test("hook e status line gravam o estado", () => {
   rodar(hook, { session_id: "abc", hook_event_name: "SessionEnd" });
   assert.ok(!fs.existsSync(arq));
 });
+
+test("contexto vem da transcrição quando não há status line (app desktop)", async () => {
+  const { ler } = await import("../src/estado.js");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-tr-"));
+  const dir = path.join(home, "ulanzi");
+  fs.mkdirSync(path.join(dir, "sessions"), { recursive: true });
+  const tr = path.join(home, "conversa.jsonl");
+  const linha = (o) => JSON.stringify(o) + "\n";
+  fs.writeFileSync(tr,
+    linha({ type: "assistant", message: { usage: { input_tokens: 5, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 } } }) +
+    linha({ type: "assistant", isSidechain: true, message: { usage: { input_tokens: 999999 } } }) +
+    linha({ type: "assistant", message: { usage: { input_tokens: 10, cache_read_input_tokens: 79990, cache_creation_input_tokens: 20000 } } }) +
+    linha({ type: "user", message: { content: "oi" } }));
+  fs.writeFileSync(path.join(dir, "sessions", "d1.json"), JSON.stringify({ session_id: "d1", state: "attention", cwd: "/x/app", transcript: tr, updated_at: Date.now() }));
+  let r = ler(dir);
+  assert.equal(r.contexto.tokens, 100000);
+  assert.equal(r.contexto.pct, 50);
+  assert.equal(r.contexto.projeto, "app");
+  fs.appendFileSync(tr, linha({ type: "assistant", message: { usage: { input_tokens: 300000 } } }));
+  r = ler(dir);
+  assert.equal(r.contexto.janela, 1000000, "acima de 200 mil tokens é janela de 1M");
+  assert.equal(r.contexto.pct, 30);
+});
+
+test("uso pela conta grava limits.json no formato da status line", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-conta-"));
+  fs.mkdirSync(path.join(home, ".claude"));
+  fs.writeFileSync(path.join(home, ".claude/.credentials.json"), JSON.stringify({ claudeAiOauth: { accessToken: "tok-teste" } }));
+  const antes = { cfg: process.env.CLAUDE_CONFIG_DIR, fetch: globalThis.fetch };
+  process.env.CLAUDE_CONFIG_DIR = path.join(home, ".claude");
+  let pedido;
+  globalThis.fetch = async (url, op) => { pedido = { url, op }; return new Response(JSON.stringify({
+    five_hour: { utilization: 37.5, resets_at: "2099-01-01T00:00:00+00:00" }, seven_day: { utilization: 12, resets_at: null } }), { status: 200 }); };
+  try {
+    const { atualizarUso } = await import("../src/uso-conta.js");
+    const dir = path.join(home, ".claude/ulanzi");
+    assert.equal(await atualizarUso(dir), "ok");
+    assert.equal(pedido.op.headers.Authorization, "Bearer tok-teste");
+    const lim = JSON.parse(fs.readFileSync(path.join(dir, "limits.json"), "utf8"));
+    assert.equal(lim.five_hour.pct, 37.5);
+    assert.equal(lim.five_hour.resets_at, Date.parse("2099-01-01T00:00:00Z"));
+    assert.equal(lim.seven_day.resets_at, null);
+    globalThis.fetch = async () => new Response("", { status: 401 });
+    assert.equal(await atualizarUso(dir), "login-expirado");
+  } finally {
+    if (antes.cfg === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = antes.cfg;
+    globalThis.fetch = antes.fetch;
+  }
+});
