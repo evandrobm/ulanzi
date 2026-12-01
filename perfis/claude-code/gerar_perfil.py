@@ -1,0 +1,214 @@
+"""Gera os perfis do Ulanzi Studio (.ulanziDeckProfile) do Claude Code, app desktop.
+
+Saída (em perfis/claude-code/saida/, fora do Git):
+    Claude Code - D200H - macOS.ulanziDeckProfile
+    Claude Code - D100H - macOS.ulanziDeckProfile
+    Claude Code - D200H - Windows.ulanziDeckProfile
+    Claude Code - D100H - Windows.ulanziDeckProfile
+
+Uso:
+    python3 gerar_perfil.py                 # usa dispositivos.local.json se existir
+    python3 gerar_perfil.py --d200h <uuid> --d100h <uuid>
+
+O formato está descrito em docs/formato-perfil.md. As teclas seguem o plano v6
+(simulador/dados.py). O que ainda não foi calibrado com um perfil exportado do Studio
+está marcado com "CALIBRAR".
+"""
+import argparse
+import io
+import json
+import uuid
+import zipfile
+from pathlib import Path
+
+from PIL import Image
+
+AQUI = Path(__file__).resolve().parent
+RAIZ = AQUI.parents[1]
+PNG = RAIZ / "icones" / "claude-code" / "png"
+SAIDA = AQUI / "saida"
+LOCAL = AQUI / "dispositivos.local.json"
+
+# Namespace fixo: os mesmos IDs saem a cada geração, então reimportar substitui em vez de duplicar.
+NS = uuid.UUID("6b3f2c1e-5a4d-4e8b-9c7f-0d1e2f3a4b5c")
+def uid(*partes):
+    return str(uuid.uuid5(NS, "/".join(partes)))
+
+SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
+POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.1.0"}
+
+# ---------------------------------------------------------------- atalhos
+# Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
+MAC_SIMB = {"ctrl": "⌃", "alt": "⌥", "shift": "⇧", "cmd": "⌘"}
+MAC_ORDEM = ["ctrl", "alt", "shift", "cmd"]  # ordem que o Studio do Mac grava (ex.: "⇧ ⌘ 5")
+# CALIBRAR: nomes de teclas especiais. Seguem os nomes do Qt (o Studio é feito em Qt).
+TECLA = {
+    "mac": {"enter": "↩", "esc": "⎋", "up": "↑", "down": "↓", "pgup": "⇞", "pgdown": "⇟"},
+    "windows": {"enter": "Return", "esc": "Esc", "up": "Up", "down": "Down", "pgup": "PgUp", "pgdown": "PgDown"},
+}
+
+def atalho(so, mods, tecla):
+    tecla = TECLA[so].get(tecla, tecla.upper() if len(tecla) == 1 else tecla)
+    if so == "mac":
+        return " ".join([MAC_SIMB[m] for m in MAC_ORDEM if m in mods] + [tecla])
+    nomes = {"cmd": "Ctrl", "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Win"}
+    ordem = ["win", "ctrl", "cmd", "alt", "shift"]
+    return "+".join([nomes[m] for m in ordem if m in mods] + [tecla])
+
+# Falar: Ditado do macOS com atalho personalizado; no Windows, a digitação por voz (Win+H).
+def falar(so):
+    return atalho("mac", ["ctrl", "alt", "cmd"], "d") if so == "mac" else "Win+H"
+
+# ---------------------------------------------------------------- ações
+def view(icone=None, texto=None):
+    v = {}
+    if icone:
+        v["Icon"] = f"Images/{icone}.png"
+        v["IconRel"] = f"Images/{icone}.png"
+    if texto is not None:
+        v["Text"] = texto
+    return [v]
+
+def hotkey(id_, nome, hk, icone=None, texto=""):
+    return {"Action": "com.ulanzi.ulanzideck.system.hotkey", "ActionID": id_, "ActionParam": {"Hotkey": hk},
+            "LinkedTitle": True, "Name": nome, "Plugin": SISTEMA, "State": 0, "ViewParam": view(icone, texto)}
+
+def texto(id_, nome, txt, enter=True, icone=None, rotulo=None):
+    return {"Action": "com.ulanzi.ulanzideck.system.text", "ActionID": id_, "ActionParam": {"Text": txt, "Enter": enter},
+            "LinkedTitle": True, "Name": nome, "Plugin": SISTEMA, "State": 0, "ViewParam": view(icone, rotulo)}
+
+def plugin(id_, acao, nome, icone):
+    return {"Action": f"com.evandrobm.ulanzi.claudestatus.{acao}", "ActionID": id_, "ActionParam": {},
+            "LinkedTitle": True, "Name": nome, "Plugin": PLUGIN, "State": 0, "ViewParam": view(icone, "")}
+
+# Menu radial "Comandos": 8 fatias que digitam o comando e dão Enter.
+RADIAL = [("/compact", "cmd-compact"), ("/clear", "cmd-clear"), ("/context", "cmd-context"), ("/usage", "cmd-usage"),
+          ("/code-review", "cmd-code-review"), ("/simplify", "cmd-simplify"), ("/resume", "cmd-resume"),
+          ("Faça commit das mudanças", "commit")]
+
+def comandos(id_, pre):
+    fatias = []
+    for i, (txt, ic) in enumerate(RADIAL):
+        nome = txt if txt.startswith("/") else "Commit"
+        fatias.append(texto(uid(pre, "radial", str(i)), nome, txt, True, ic, ""))
+    return {"Action": "com.ulanzi.deck.popkey.pop", "ActionID": id_, "ActionParam": {"Actions": fatias},
+            "LinkedTitle": True, "Name": "Comandos", "Plugin": POP, "ViewParam": view("comandos-radial", "")}
+
+# ---------------------------------------------------------------- D200H
+def pagina_d200h(so):
+    p = f"d200h/{so}"
+    k = lambda pos: uid(p, pos)
+    hk = lambda mods, t: atalho(so, mods, t)
+    teclas = {
+        "0_0": hotkey(k("0_0"), "Falar", falar(so), "falar"),
+        "1_0": hotkey(k("1_0"), "Enviar", hk([], "enter"), "enviar"),
+        "2_0": hotkey(k("2_0"), "Parar", hk([], "esc"), "parar"),
+        "3_0": plugin(k("3_0"), "status", "Status", "status-trabalhando"),
+        "4_0": hotkey(k("4_0"), "Nova sessão", hk(["cmd"], "n"), "nova-sessao"),
+        "0_1": hotkey(k("0_1"), "Chat", hk(["cmd"], "1"), "modo-chat"),
+        "1_1": hotkey(k("1_1"), "Cowork", hk(["cmd"], "2"), "modo-cowork"),
+        "2_1": hotkey(k("2_1"), "Code", hk(["cmd"], "3"), "modo-code"),
+        "3_1": hotkey(k("3_1"), "Modo", hk(["cmd", "shift"], "m"), "modo"),
+        "4_1": hotkey(k("4_1"), "Modelo", hk(["cmd", "shift"], "i"), "modelo"),
+        "0_2": comandos(k("0_2"), p),
+        "1_2": plugin(k("1_2"), "uso", "Uso do plano", "uso-5h"),
+        "2_2": plugin(k("2_2"), "contexto", "Contexto", "uso-contexto"),
+        # Tela larga. CALIBRAR: se a imagem em ViewParam vira o fundo; o modo 1 é o padrão do Studio.
+        "3_2": {"Action": "com.ulanzi.ulanzideck.smallwindow.window", "ActionID": k("3_2"),
+                "ActionParam": {"SmallViewMode": 1}, "LinkedTitle": True, "Name": "Tela larga",
+                "Plugin": {}, "ViewParam": view("tela-larga-desktop")},
+    }
+    return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
+            "Icon": "", "Name": "Claude"}
+
+# ---------------------------------------------------------------- D100H
+# Posições do D100H (perfil padrão exportado + manual):
+#   topo: 0_0 esquerdo, 1_0 centro, 2_0 direito
+#   lateral esquerda: 0_1 superior, 2_1 inferior
+#   lateral direita: 1_1 superior, 1_2 inferior
+#   dial: Encoder 0_2
+def knob(hk, func="func.custom"):
+    # CALIBRAR: KnobFunc de um atalho personalizado (o perfil padrão só tem funções prontas, como func.mute).
+    return {"Hotkey": hk, "KnobFunc": func}
+
+def pagina_d100h(so):
+    p = f"d100h/{so}"
+    k = lambda pos: uid(p, pos)
+    hk = lambda mods, t: atalho(so, mods, t)
+    dial = {"Action": "com.ulanzi.dial.system.hotkey", "ActionID": k("dial"),
+            "ActionParam": {
+                "knob_rotate_right": knob(hk(["cmd", "shift"], "]")),   # próxima sessão
+                "knob_rotate_left": knob(hk(["cmd", "shift"], "[")),    # sessão anterior
+                "knob_press": knob(hk([], "enter")),                    # enviar / confirmar
+                "knob_hold_right": knob(hk([], "down")),                # apertar + girar: anda no menu
+                "knob_hold_left": knob(hk([], "up")),
+            },
+            "LinkedTitle": True, "Name": "Sessões", "State": 0, "ViewParam": [{"IconRel": "", "Text": "Sessões"}]}
+    botoes = {
+        "0_0": hotkey(k("0_0"), "Parar", hk([], "esc"), None, "Parar"),
+        "1_0": hotkey(k("1_0"), "Falar", falar(so), None, "Falar"),
+        "2_0": hotkey(k("2_0"), "Modo", hk(["cmd", "shift"], "m"), None, "Modo"),
+        "0_1": hotkey(k("0_1"), "Colar", hk(["cmd"], "v"), None, "Colar"),
+        "2_1": hotkey(k("2_1"), "Code", hk(["cmd"], "3"), None, "Code"),
+        "1_1": texto(k("1_1"), "/compact", "/compact", True, None, "/compact"),
+        "1_2": hotkey(k("1_2"), "Nova sessão", hk(["cmd"], "n"), None, "Nova sessão"),
+    }
+    return {"Controllers": [{"Actions": {"0_2": dial}, "Type": "Encoder"}, {"Actions": botoes, "Type": "Keypad"}],
+            "Icon": "", "Name": "Claude"}
+
+# ---------------------------------------------------------------- empacotar
+def icones_usados(pagina):
+    out = set()
+    def ver(a):
+        for v in a.get("ViewParam", []):
+            if v.get("Icon"):
+                out.add(Path(v["Icon"]).stem)
+        for sub in (a.get("ActionParam") or {}).get("Actions", []) or []:
+            ver(sub)
+    for c in pagina["Controllers"]:
+        for a in c["Actions"].values():
+            ver(a)
+    return sorted(out)
+
+def icone_perfil():
+    im = Image.open(PNG / "status-trabalhando.png").convert("RGBA").resize((48, 48), Image.LANCZOS)
+    b = io.BytesIO()
+    im.save(b, "PNG")
+    return b.getvalue()
+
+def empacotar(destino, modelo, dev_uuid, versao, pagina, chave):
+    pid = uid("perfil", chave)
+    pag = uid("pagina", chave)
+    raiz = f"{pid}.ulanziProfile/"
+    manifest = {"Device": {"Model": modelo, "UUID": dev_uuid}, "Icon": "icon_claude.png", "Name": "Claude Code",
+                "Pages": {"Current": pag, "Pages": [pag]}, "Version": versao}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        dirs = [raiz, raiz + "Profiles/", raiz + f"Profiles/{pag}/", raiz + f"Profiles/{pag}/Files/", raiz + f"Profiles/{pag}/Images/"]
+        for d in dirs:
+            z.writestr(zipfile.ZipInfo(d), b"")
+        z.writestr(raiz + "manifest.json", json.dumps(manifest, ensure_ascii=False, separators=(",", ":")))
+        z.writestr(raiz + "icon_claude.png", icone_perfil())
+        z.writestr(raiz + f"Profiles/{pag}/manifest.json", json.dumps(pagina, ensure_ascii=False, separators=(",", ":")))
+        for nome in icones_usados(pagina):
+            z.write(PNG / f"{nome}.png", raiz + f"Profiles/{pag}/Images/{nome}.png")
+    destino.write_bytes(b"#Version: 2\n" + buf.getvalue())
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--d200h", help="UUID do D200H (está no manifest.json de um perfil exportado)")
+    ap.add_argument("--d100h", help="UUID do D100H")
+    a = ap.parse_args()
+    local = json.loads(LOCAL.read_text()) if LOCAL.exists() else {}
+    d200h = a.d200h or local.get("D200H", "")
+    d100h = a.d100h or local.get("D100H", "")
+    SAIDA.mkdir(exist_ok=True)
+    for so, nome_so in [("mac", "macOS"), ("windows", "Windows")]:
+        empacotar(SAIDA / f"Claude Code - D200H - {nome_so}.ulanziDeckProfile", "D200H", d200h, 2, pagina_d200h(so), f"d200h-{so}")
+        empacotar(SAIDA / f"Claude Code - D100H - {nome_so}.ulanziDeckProfile", "Dial", d100h, "2.0", pagina_d100h(so), f"d100h-{so}")
+    for f in sorted(SAIDA.glob("*.ulanziDeckProfile")):
+        print(f"{f.name}  ({f.stat().st_size // 1024} KB)")
+
+if __name__ == "__main__":
+    main()

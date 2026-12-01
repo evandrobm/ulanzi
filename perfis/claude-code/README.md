@@ -27,6 +27,25 @@ Depois de ver o simulador, o Evandro apontou que só a primeira página teria us
 
 A troca é automática pelo app em foco. A tela larga (458×196) mostra o fundo do perfil ativo e, ao ser tocada, abre o popup de predefinições do Studio, onde dá para trocar de perfil à mão.
 
+## Perfil pronto para importar
+
+[gerar_perfil.py](gerar_perfil.py) monta os arquivos `.ulanziDeckProfile` do app desktop a partir do plano v6, com as teclas do plugin `claude-status` e os ícones de [icones/claude-code](../../icones/claude-code/ESTILO.md). O formato está em [docs/formato-perfil.md](../../docs/formato-perfil.md).
+
+```bash
+python3 perfis/claude-code/gerar_perfil.py --d200h <uuid> --d100h <uuid>
+# ou crie perfis/claude-code/dispositivos.local.json: {"D200H": "...", "D100H": "..."}
+```
+
+Sai um arquivo por aparelho e sistema em `perfis/claude-code/saida/` (fora do Git, porque leva o número de série dos aparelhos). Para importar: Ulanzi Studio > lista de perfis > Importar.
+
+| | macOS | Windows |
+| --- | --- | --- |
+| Atalhos | `⌘` | `Ctrl` no lugar de `Cmd` |
+| Falar | Ditado do macOS, `⌃ ⌥ ⌘ D` | digitação por voz do Windows, `Win+H` |
+| Teclas do plugin | tudo | Status, Uso e Contexto mostram os dados; tocar em Status e Contexto ainda só funciona no Mac |
+
+Ficam de fora até calibrarmos com um perfil exportado: toques longos e botão+dial do D100H, a multi-ação "parar de falar e enviar", a imagem de fundo da tela larga e a troca automática pelo app. No D100H, o botão lateral direito superior digita `/compact` (o menu Comandos fica no D200H).
+
 ## D200H, app desktop
 
 ```

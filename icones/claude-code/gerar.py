@@ -289,6 +289,7 @@ ICONES = {
     "tarefas": ferramenta("tarefas", "tarefas"),
     "guardar-prompt": ferramenta("guardar", "guardar"),
     "cmd-clear": comando("limpar", "clear"),
+    "cmd-resume": comando("rewind", "resume"),
     # status (estados do plugin claude-status)
     **{f"status-{e}": status(e) for e in ["trabalhando", "esperando", "pronto", "compactando", "erro", "ocioso"]},
     # perfis (popup de predefinições)
