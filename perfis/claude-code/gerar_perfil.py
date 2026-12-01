@@ -116,9 +116,9 @@ def pagina_d200h(so):
         "0_2": comandos(k("0_2"), p),
         "1_2": plugin(k("1_2"), "uso", "Uso do plano", "uso-5h"),
         "2_2": plugin(k("2_2"), "contexto", "Contexto", "uso-contexto"),
-        # Tela larga. CALIBRAR: se a imagem em ViewParam vira o fundo; o modo 1 é o padrão do Studio.
+        # Tela larga: modo 2 = Fundo sólido com a imagem de ViewParam (1 = relógio, o padrão do Studio).
         "3_2": {"Action": "com.ulanzi.ulanzideck.smallwindow.window", "ActionID": k("3_2"),
-                "ActionParam": {"SmallViewMode": 1}, "LinkedTitle": True, "Name": "Tela larga",
+                "ActionParam": {"SmallViewMode": 2}, "LinkedTitle": True, "Name": "Tela larga",
                 "Plugin": {}, "ViewParam": view("tela-larga-desktop")},
     }
     return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],

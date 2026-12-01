@@ -85,18 +85,18 @@ Cada ação:
 | `com.ulanzi.ulanzideck.page.folder` | `{"ProfileUUID": "<uuid da pasta>"}` | plugin `com.ulanzi.deck.page` |
 | `com.ulanzi.ulanzideck.page.back` | `{}` | volta da pasta, fica em `0_0` |
 | `com.ulanzi.deck.popkey.pop` | `{"Actions": [8 ações ou {}]}` | **Janela pop-up de funções** (menu radial); cada fatia é uma ação completa |
-| `com.ulanzi.ulanzideck.smallwindow.window` | `{"SmallViewMode": 1}` | tela larga do D200H, `Plugin: {}` |
+| `com.ulanzi.ulanzideck.smallwindow.window` | `{"SmallViewMode": 2}` | tela larga do D200H, `Plugin: {}`. `1` = relógio (padrão), `2` = Fundo sólido, com a imagem de `ViewParam[0].Icon` (confirmado no perfil exportado pelo Evandro em 01/12/2026) |
 | `com.ulanzi.dial.system.hotkey` (botão do D100H) | `{"Hotkey": "Ctrl+V", "KnobFunc": "func.paste"}` | funções prontas do D100H |
 | `com.ulanzi.dial.system.hotkey` (dial) | `{"knob_rotate_left": {...}, "knob_rotate_right": {...}, "knob_press": {...}, "knob_hold_left": {...}, "knob_hold_right": {...}}` | cada gesto é `{"Hotkey", "KnobFunc"}`; `hold` = apertar e girar |
 | ação de plugin | `{}` (ou as configurações da ação) | `Action` = UUID da ação; `Plugin` = `{"Name", "UUID", "Version"}` do plugin |
 
 ## Ainda não sabemos (calibrar com um perfil exportado)
 
-1. **Nomes das teclas especiais** no `Hotkey` (Enter, Esc, setas, Page Up/Down), no Windows e no Mac. O gerador usa os nomes do Qt (`Return`, `Esc`, `Up`; no Mac `↩`, `⎋`, `↑`).
+1. **Nomes das teclas especiais** no `Hotkey`. No Windows, `Return` e `Esc` funcionam (teste de 01/12/2026). Faltam setas e Page Up/Down, e os nomes do Mac (`↩`, `⎋`, `↑`).
 2. **`KnobFunc` de um atalho personalizado** no D100H (o perfil padrão só tem funções prontas).
 3. **Toque longo** dos botões do D100H e **botão + dial**: como ficam no manifest.
 4. **Multi-ação** (para "parar de falar e enviar").
-5. **Imagem de fundo da tela larga** e os outros valores de `SmallViewMode`.
+5. Outros valores de `SmallViewMode` além de 1 (relógio) e 2 (Fundo sólido).
 6. **Troca automática por app** (fica nas configurações do Studio, não no perfil exportado, ao que parece).
 7. Se o Studio aceita importar um perfil cujo `Device.UUID` é de outro aparelho.
 
