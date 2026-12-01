@@ -41,7 +41,7 @@ Sai um arquivo por aparelho e sistema em `perfis/claude-code/saida/` (fora do Gi
 | | macOS | Windows |
 | --- | --- | --- |
 | Atalhos | `⌘` | `Ctrl` no lugar de `Cmd` |
-| Falar | ditado do app Claude, `⌘ D` | `Ctrl+D` (a confirmar no app do Windows) |
+| Falar | ditado do app Claude, `⌘ D` | `Ctrl+D` |
 | Teclas do plugin | tudo | Status, Uso e Contexto mostram os dados; tocar em Status e Contexto ainda só funciona no Mac |
 
 Ficam de fora até calibrarmos com um perfil exportado: toques longos e botão+dial do D100H, a multi-ação "parar de falar e enviar", a imagem de fundo da tela larga e a troca automática pelo app. No D100H, o botão lateral direito superior digita `/compact` (o menu Comandos fica no D200H).

@@ -57,7 +57,7 @@ def atalho(so, mods, tecla):
     return "+".join([nomes[m] for m in ordem if m in mods] + [tecla])
 
 # Falar: ditado do próprio app Claude (Cmd+D no Mac: um toque começa, outro termina e transcreve).
-# No Windows, supomos o mesmo atalho com Ctrl (CONFIRMAR no app do Windows).
+# No Windows é Ctrl+D (confirmado pelo Evandro em 01/12/2026).
 def falar(so):
     return atalho(so, ["cmd"], "d")
 

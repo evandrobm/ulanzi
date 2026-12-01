@@ -37,7 +37,7 @@ O formato do perfil foi tirado dos seus dois perfis exportados, mas algumas tecl
 | Dial: apertar / apertar e girar | Enter e setas |
 | Dial: girar | o atalho personalizado no dial (campo `KnobFunc`) |
 | Tela larga | se a imagem de fundo do Claude aparece |
-| Falar | se `Ctrl+D` liga o ditado no app do Windows, e se segurar a tecla do deck funciona como segurar o atalho |
+| Falar | se segurar a tecla do deck funciona como segurar o atalho (falar enquanto segura) |
 | Chat / Cowork / Code | se `Ctrl+1/2/3` (ou `⌘1/2/3`) trocam de aba no app |
 
 Se alguma tecla vier vazia ou errada, corrija no Studio e **exporte o perfil de novo**. Com esse arquivo eu acerto o gerador. O que mais me ajuda: uma tecla com Enter, uma com Esc, uma com seta, um botão do D100H com toque longo e o dial com um atalho seu.
