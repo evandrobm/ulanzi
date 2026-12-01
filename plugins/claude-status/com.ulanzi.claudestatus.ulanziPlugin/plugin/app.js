@@ -5269,7 +5269,7 @@ var MENUS = {
   esforco: { mods: ["cmd", "shift"], tecla: "e", soCode: true },
   modo: { mods: ["cmd", "shift"], tecla: "m", soCode: true }
 };
-async function escolherNoMenu(menu, opcao) {
+async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
   const m = MENUS[menu];
   const n = Number(opcao);
   if (!m || !Number.isInteger(n) || n < 0 || n > 9) return "invalido";
@@ -5280,24 +5280,23 @@ async function escolherNoMenu(menu, opcao) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
     const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
-${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+${jaAberto ? "" : `[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')`}
+${n ? `${jaAberto ? "" : "Start-Sleep -Milliseconds 350; "}[System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
 'ok'`);
     return r2 === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
   const r = await osascript(`tell application "System Events"
-  keystroke "${m.tecla}" using {${usando}}${n ? `
-  delay 0.35
-  keystroke "${n}"` : ""}
+${jaAberto ? "" : `  keystroke "${m.tecla}" using {${usando}}`}${n ? `
+${jaAberto ? "" : "  delay 0.35\n"}  keystroke "${n}"` : ""}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
 async function navegarNoMenu(tipo) {
-  const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}" };
-  const MACK = { subir: 126, descer: 125, escolher: 36 };
+  const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}", fechar: "{ESC}" };
+  const MACK = { subir: 126, descer: 125, escolher: 36, fechar: 53 };
   if (!WINK[tipo]) return "invalido";
   if (!MAC && !WIN) return "sem-suporte";
   const frente = await appNaFrente();
@@ -5782,7 +5781,10 @@ async function tocar(jsn) {
       $UD.toast("Esta tecla s\xF3 funciona na aba Code do app Claude.");
       return;
     }
-    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(t.settings.menu, t.settings.opcao);
+    const menu = t.settings.menu;
+    const jaAberto = menuAberto.has(menu);
+    if (!t.settings.navegar || t.settings.navegar === "escolher") menuAberto.delete(menu);
+    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o n\xFAmero da op\xE7\xE3o desta tecla.");
     else if (r === "sem-suporte") $UD.toast("Ainda n\xE3o funciona neste sistema.");
@@ -5845,6 +5847,29 @@ $UD.on("dialup", (jsn) => {
   dialApertado.delete(jsn.context);
   if (!girou) executarComando(null);
 });
+var menuAberto = /* @__PURE__ */ new Map();
+var ultimaAbertura = /* @__PURE__ */ new Map();
+var conectadoEm = Date.now();
+$UD.onConnected(() => {
+  conectadoEm = Date.now();
+});
+async function pastaApareceu(t) {
+  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
+  const menu = t.settings.menu, agora = Date.now();
+  if (agora - conectadoEm < 3e3) return;
+  if (agora - (ultimaAbertura.get(menu) || 0) < 1500) return;
+  ultimaAbertura.set(menu, agora);
+  if (foraDoCode(t)) return;
+  const r = await escolherNoMenu(menu, 0);
+  if (r === "ok") menuAberto.set(menu, agora);
+}
+function pastaSumiu(t) {
+  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
+  const menu = t.settings.menu;
+  if (!menuAberto.has(menu)) return;
+  menuAberto.delete(menu);
+  navegarNoMenu("fechar");
+}
 function garantir(jsn) {
   const ctx = jsn.context;
   let t = teclas.get(ctx);
@@ -5866,6 +5891,7 @@ $UD.onAdd((jsn) => {
   if (!t) return;
   t.ativo = true;
   desenhar(jsn.context, true);
+  pastaApareceu(t);
 });
 $UD.onParamFromApp((jsn) => {
   garantir(jsn);
@@ -5884,7 +5910,10 @@ $UD.onSetActive((jsn) => {
   const t = garantir(jsn);
   if (!t) return;
   t.ativo = !!jsn.active;
-  if (t.ativo) desenhar(jsn.context, true);
+  if (t.ativo) {
+    desenhar(jsn.context, true);
+    pastaApareceu(t);
+  } else pastaSumiu(t);
 });
 $UD.onClear((jsn) => {
   for (const p of jsn.param || []) teclas.delete(p.context);

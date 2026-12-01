@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.4"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.5"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -142,26 +142,25 @@ MENUS = {
     # Esforço: o número troca o modelo mesmo com o menu de esforço aberto (teste do Evandro em 01/12/2026).
     # Funcionam as setas (lista circular: Baixo, Médio, Alto, Extra, Máx, Ultracode) e o Enter/Espaço.
     "esforco": {"nome": "Esforço", "atalho": (["cmd", "shift"], "e"),
-                "navegar": [("abrir", "Abrir"), ("subir", "Diminuir"), ("descer", "Aumentar"), ("escolher", "Selecionar")]},
+                "navegar": [("subir", "Diminuir"), ("descer", "Aumentar"), ("escolher", "Selecionar")]},
     "modo": {"nome": "Modo", "atalho": (["cmd", "shift"], "m"),
              "opcoes": ["Automático", "Manual", "Aceitar\nedições", "Planejar"]},
 }
 
 def pagina_menu(so, p, menu, tela_larga):
-    """Opções na linha de cima; na 5ª tecla, se sobrar, o próprio menu (para "Mais modelos", "Ignorar permissões")."""
+    """Opções na linha de cima. Ao entrar na pasta, o plugin já abre o menu do app ("abrePasta", pedido do
+    Evandro em 01/12/2026); as teclas só apertam o número ou as setas. Sair pelo Voltar fecha o menu (Esc)."""
     m = MENUS[menu]
     k = lambda pos: uid(p, f"pasta-{menu}", pos)
     teclas = {}
     for i, (tipo, nome) in enumerate(m.get("navegar", [])):
         pos = f"{i}_0"
-        param = {"menu": menu, "opcao": 0} if tipo == "abrir" else {"menu": menu, "navegar": tipo}
+        param = {"menu": menu, "navegar": tipo, "abrePasta": True}
         teclas[pos] = plugin(k(pos), "menu", f"{m['nome']}: {nome}", f"{menu}-{tipo}", param, nome)
     for i, nome in enumerate(m.get("opcoes", [])):
         pos = f"{i}_0"
         rotulo = nome.replace("\n", " ")
-        teclas[pos] = plugin(k(pos), "menu", f"{m['nome']}: {rotulo}", f"opcao-{menu}-{i + 1}", {"menu": menu, "opcao": i + 1}, nome)
-    if "opcoes" in m and len(m["opcoes"]) < 5:
-        teclas["4_0"] = plugin(k("4_0"), "menu", f"Menu {m['nome']}", f"menu-{menu}", {"menu": menu, "opcao": 0})
+        teclas[pos] = plugin(k(pos), "menu", f"{m['nome']}: {rotulo}", f"opcao-{menu}-{i + 1}", {"menu": menu, "opcao": i + 1, "abrePasta": True}, nome)
     teclas["0_2"] = voltar(k("0_2"))
     teclas["1_2"] = plugin(k("1_2"), "uso", "Uso do plano", "uso-5h")
     teclas["2_2"] = plugin(k("2_2"), "contexto", "Contexto", "uso-contexto")

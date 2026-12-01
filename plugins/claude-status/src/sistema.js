@@ -130,7 +130,7 @@ export const MENUS = {
  * @param {"modelo"|"esforco"|"modo"} menu  @param {number} opcao 1 a 9, ou 0 para só abrir o menu
  * @returns {Promise<"ok"|"outro-app"|"sem-suporte"|"erro"|"invalido">}
  */
-export async function escolherNoMenu(menu, opcao) {
+export async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
   const m = MENUS[menu];
   const n = Number(opcao);
   if (!m || !Number.isInteger(n) || n < 0 || n > 9) return "invalido";
@@ -141,17 +141,16 @@ export async function escolherNoMenu(menu, opcao) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
     const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
-${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+${jaAberto ? "" : `[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')`}
+${n ? `${jaAberto ? "" : "Start-Sleep -Milliseconds 350; "}[System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
 'ok'`);
     return r === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
   const r = await osascript(`tell application "System Events"
-  keystroke "${m.tecla}" using {${usando}}${n ? `
-  delay 0.35
-  keystroke "${n}"` : ""}
+${jaAberto ? "" : `  keystroke "${m.tecla}" using {${usando}}`}${n ? `
+${jaAberto ? "" : "  delay 0.35\n"}  keystroke "${n}"` : ""}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
@@ -162,8 +161,8 @@ return "ok"`);
  * ou "escolher" (Enter). Só com o Claude na frente. O menu de esforço é circular (Baixo ... Máx, Ultracode).
  */
 export async function navegarNoMenu(tipo) {
-  const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}" };
-  const MACK = { subir: 126, descer: 125, escolher: 36 };
+  const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}", fechar: "{ESC}" };
+  const MACK = { subir: 126, descer: 125, escolher: 36, fechar: 53 };
   if (!WINK[tipo]) return "invalido";
   if (!MAC && !WIN) return "sem-suporte";
   const frente = await appNaFrente();

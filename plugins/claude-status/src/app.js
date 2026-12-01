@@ -198,7 +198,14 @@ async function tocar(jsn) {
   // Opção de menu (modelo, esforço, modo): abre o menu e aperta o número. Configurado pelo perfil.
   if (t.tipo === "menu") {
     if (foraDoCode(t)) { $UD.toast("Esta tecla só funciona na aba Code do app Claude."); return; }
-    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(t.settings.menu, t.settings.opcao);
+    const menu = t.settings.menu;
+    const jaAberto = menuAberto.has(menu);
+    // A escolha fecha o menu: tira a marca antes de esperar, porque a pasta pode voltar sozinha
+    // (e mandaria Esc) enquanto as teclas ainda estão sendo enviadas.
+    if (!t.settings.navegar || t.settings.navegar === "escolher") menuAberto.delete(menu);
+    const r = t.settings.navegar
+      ? await navegarNoMenu(t.settings.navegar)
+      : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o número da opção desta tecla.");
     else if (r === "sem-suporte") $UD.toast("Ainda não funciona neste sistema.");
@@ -267,6 +274,34 @@ $UD.on("dialup", (jsn) => {
   if (!girou) executarComando(null);
 });
 
+// ---------- pasta que abre o menu ----------
+// Teclas com "abrePasta": quando a pasta aparece no aparelho (o Studio manda add/setactive das teclas
+// dela), o plugin abre o menu do app sozinho; as teclas de número então só apertam o número.
+// Se a pasta fecha sem escolha (Voltar), o plugin manda Esc para fechar o menu.
+const menuAberto = new Map();   // menu -> hora em que a pasta abriu o menu
+const ultimaAbertura = new Map(); // menu -> hora (evita abrir de novo com as várias teclas da pasta)
+let conectadoEm = Date.now();
+$UD.onConnected(() => { conectadoEm = Date.now(); });
+
+async function pastaApareceu(t) {
+  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
+  const menu = t.settings.menu, agora = Date.now();
+  if (agora - conectadoEm < 3000) return; // Studio abrindo: não é a pessoa entrando na pasta
+  if (agora - (ultimaAbertura.get(menu) || 0) < 1500) return;
+  ultimaAbertura.set(menu, agora);
+  if (foraDoCode(t)) return;
+  const r = await escolherNoMenu(menu, 0);
+  if (r === "ok") menuAberto.set(menu, agora);
+}
+
+function pastaSumiu(t) {
+  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
+  const menu = t.settings.menu;
+  if (!menuAberto.has(menu)) return;
+  menuAberto.delete(menu);
+  navegarNoMenu("fechar");
+}
+
 // ---------- instâncias ----------
 
 function garantir(jsn) {
@@ -292,6 +327,7 @@ $UD.onAdd((jsn) => {
   if (!t) return;
   t.ativo = true;
   desenhar(jsn.context, true);
+  pastaApareceu(t);
 });
 
 $UD.onParamFromApp((jsn) => { garantir(jsn); desenhar(jsn.context, true); });
@@ -306,7 +342,8 @@ $UD.onSetActive((jsn) => {
   const t = garantir(jsn);
   if (!t) return;
   t.ativo = !!jsn.active;
-  if (t.ativo) desenhar(jsn.context, true);
+  if (t.ativo) { desenhar(jsn.context, true); pastaApareceu(t); }
+  else pastaSumiu(t);
 });
 
 $UD.onClear((jsn) => {
