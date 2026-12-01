@@ -5237,6 +5237,36 @@ async function trocarSessao(direcao) {
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
+var MENUS = {
+  modelo: { mods: ["cmd", "shift"], tecla: "i" },
+  esforco: { mods: ["cmd", "shift"], tecla: "e" },
+  modo: { mods: ["cmd", "shift"], tecla: "m" }
+};
+async function escolherNoMenu(menu, opcao) {
+  const m = MENUS[menu];
+  const n = Number(opcao);
+  if (!m || !Number.isInteger(n) || n < 1 || n > 9) return "invalido";
+  if (!MAC && !WIN) return "sem-suporte";
+  const frente = await appNaFrente();
+  if (frente === null) return "erro";
+  if (WIN) {
+    if (frente.toLowerCase() !== "claude") return "outro-app";
+    const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
+    const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}'); Start-Sleep -Milliseconds 350
+[System.Windows.Forms.SendKeys]::SendWait('${n}'); 'ok'`);
+    return r2 === "ok" ? "ok" : "erro";
+  }
+  if (frente !== "Claude") return "outro-app";
+  const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
+  const r = await osascript(`tell application "System Events"
+  keystroke "${m.tecla}" using {${usando}}
+  delay 0.35
+  keystroke "${n}"
+end tell
+return "ok"`);
+  return r === "ok" ? "ok" : "erro";
+}
 
 // src/comandos.js
 var COMANDOS = [
@@ -5483,7 +5513,8 @@ var ACAO = {
   uso: `${UUID}.uso`,
   contexto: `${UUID}.contexto`,
   comandos: `${UUID}.comandos`,
-  dial: `${UUID}.dial`
+  dial: `${UUID}.dial`,
+  menu: `${UUID}.menu`
 };
 var TIPO = Object.fromEntries(Object.entries(ACAO).map(([k, v]) => [v, k]));
 var RAIZ = path4.resolve(path4.dirname(fileURLToPath(import.meta.url)), "..");
@@ -5622,6 +5653,17 @@ async function tocar(jsn) {
     return;
   }
   if (t.tipo === "comandos") return executarComando(ctx);
+  if (t.tipo === "menu") {
+    const r = await escolherNoMenu(t.settings.menu, t.settings.opcao);
+    if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
+    else if (r === "invalido") $UD.toast("Configure o menu e o n\xFAmero da op\xE7\xE3o desta tecla.");
+    else if (r === "sem-suporte") $UD.toast("Ainda n\xE3o funciona neste sistema.");
+    else if (r === "erro") {
+      $UD.showAlert(ctx);
+      $UD.toast("N\xE3o consegui apertar as teclas.");
+    }
+    return;
+  }
   if (t.tipo === "contexto") {
     const r = await digitarComando(t.settings.comando || "/compact");
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano para compactar.");

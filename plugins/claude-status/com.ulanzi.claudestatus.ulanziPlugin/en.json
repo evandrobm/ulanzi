@@ -22,6 +22,10 @@
     {
       "Name": "Commands dial",
       "Tooltip": "Turn to pick a command, press to run it, turn while pressed to switch sessions"
+    },
+    {
+      "Name": "Menu option",
+      "Tooltip": "Opens a Claude menu (model, effort or mode) and picks an option by number"
     }
   ],
   "Localization": {

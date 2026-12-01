@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import UlanziApi from "./sdk/libs/ulanziApi.js";
 import * as desenho from "./render.js";
 import { ler } from "./estado.js";
-import { ativarApp, digitarComando, trocarSessao } from "./sistema.js";
+import { ativarApp, digitarComando, trocarSessao, escolherNoMenu } from "./sistema.js";
 import { COMANDOS, normalizar, giro } from "./comandos.js";
 import { atualizarUso, iniciarUsoConta, ultimoResultado } from "./uso-conta.js";
 import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
@@ -17,7 +17,7 @@ import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestat
 const UUID = "com.evandrobm.ulanzi.claudestatus";
 const ACAO = {
   status: `${UUID}.status`, uso: `${UUID}.uso`, contexto: `${UUID}.contexto`,
-  comandos: `${UUID}.comandos`, dial: `${UUID}.dial`,
+  comandos: `${UUID}.comandos`, dial: `${UUID}.dial`, menu: `${UUID}.menu`,
 };
 const TIPO = Object.fromEntries(Object.entries(ACAO).map(([k, v]) => [v, k]));
 
@@ -178,6 +178,16 @@ async function tocar(jsn) {
   }
 
   if (t.tipo === "comandos") return executarComando(ctx);
+
+  // Opção de menu (modelo, esforço, modo): abre o menu e aperta o número. Configurado pelo perfil.
+  if (t.tipo === "menu") {
+    const r = await escolherNoMenu(t.settings.menu, t.settings.opcao);
+    if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
+    else if (r === "invalido") $UD.toast("Configure o menu e o número da opção desta tecla.");
+    else if (r === "sem-suporte") $UD.toast("Ainda não funciona neste sistema.");
+    else if (r === "erro") { $UD.showAlert(ctx); $UD.toast("Não consegui apertar as teclas."); }
+    return;
+  }
 
   if (t.tipo === "contexto") {
     const r = await digitarComando(t.settings.comando || "/compact");

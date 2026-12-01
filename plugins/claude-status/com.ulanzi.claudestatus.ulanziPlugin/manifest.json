@@ -4,7 +4,7 @@
   "Description": "Claude Code status, plan usage and context on your keys",
   "Detail": "Shows on Ulanzi keys whether Claude Code is working, waiting for you or done, how much of the 5-hour and weekly plan limits you have used, and how full the session context is. Setup: add the Status key, open its settings and click Connect to Claude Code (adds hooks and a status line to ~/.claude/settings.json, with a backup). Works with the Claude Code CLI and with local Code sessions of the Claude desktop app. Commands: put the Commands key on the D200H and the Commands dial on the D100H. Turn the dial to pick a Claude Code command (shown big on the key), press the dial or the key to run it, and turn the dial while pressed to switch sessions.",
   "Icon": "assets/icons/plugin.png",
-  "Version": "0.2.0",
+  "Version": "0.3.0",
   "Category": "Claude Status",
   "CategoryIcon": "assets/icons/categoria.png",
   "CodePath": "plugin/app.js",
@@ -129,6 +129,29 @@
       "Encoder": {
         "layout": "$UA1"
       }
+    },
+    {
+      "Name": "Menu option",
+      "Icon": "assets/icons/menu.png",
+      "UUID": "com.evandrobm.ulanzi.claudestatus.menu",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Menu option",
+          "Image": "assets/icons/menu.png"
+        }
+      ],
+      "Tooltip": "Opens a Claude menu (model, effort or mode) and picks an option by number",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": [
+        "D200",
+        "D200H",
+        "D200X"
+      ]
     }
   ],
   "OS": [

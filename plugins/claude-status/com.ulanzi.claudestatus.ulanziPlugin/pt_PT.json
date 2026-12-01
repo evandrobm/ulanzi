@@ -22,6 +22,10 @@
     {
       "Name": "Comandos no dial",
       "Tooltip": "Rode para escolher o comando, prima para executar, rode premido para mudar de sessão"
+    },
+    {
+      "Name": "Opção de menu",
+      "Tooltip": "Abre um menu do Claude (modelo, esforço ou modo) e escolhe a opção pelo número"
     }
   ],
   "Localization": {
