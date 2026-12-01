@@ -64,6 +64,7 @@ function estadoDoEvento(e) {
 // Quando existe, um processo separado consulta o uso na Anthropic (no máximo a cada 3 min)
 // e grava limits.json. O token fica só na memória: não é gravado em lugar nenhum.
 const INTERVALO_USO = 3 * 60 * 1000;
+const VERSAO = "0.1.5";
 const tokenDoAmbiente = () => process.env.CLAUDE_CODE_OAUTH_TOKEN || "";
 // O app desktop não passa o token: ele põe um intermediário local em ANTHROPIC_BASE_URL que
 // acrescenta o login em cada pedido. Tentamos a consulta de uso por ele, sem token nosso.
@@ -74,17 +75,32 @@ function intermediarioLocal() {
   } catch { return ""; }
 }
 
+/** Tipo do endereço em ANTHROPIC_BASE_URL, sem o endereço em si (para o diagnóstico). */
+function tipoDoEndereco() {
+  const v = process.env.ANTHROPIC_BASE_URL;
+  if (!v) return "vazio";
+  try {
+    const u = new URL(v);
+    if (intermediarioLocal()) return `local (${u.protocol})`;
+    if (/(^|\.)anthropic\.com$/.test(u.hostname)) return `anthropic (${u.hostname})`;
+    if (/(^|\.)claude\.ai$/.test(u.hostname)) return `claude.ai (${u.hostname})`;
+    return `outro (${u.protocol})`;
+  } catch { return "não é URL"; }
+}
+
+/** Devolve o motivo de não consultar, ou "" se vai consultar. */
 function talvezConsultarUso() {
-  if (!tokenDoAmbiente() && !intermediarioLocal()) return;
+  if (!tokenDoAmbiente() && !intermediarioLocal()) return "sem token nem intermediário local";
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8")); } catch {}
-  if (cfg.uso_pela_conta === false) return;
+  if (cfg.uso_pela_conta === false) return "desligado na tecla Status";
   const marca = path.join(DIR, "uso-hook.json");
-  try { if (Date.now() - JSON.parse(fs.readFileSync(marca, "utf8")).em < INTERVALO_USO) return; } catch {}
+  try { if (Date.now() - JSON.parse(fs.readFileSync(marca, "utf8")).em < INTERVALO_USO) return "consultou há menos de 3 min"; } catch {}
   gravar(marca, { em: Date.now() });
   try {
     spawn(process.execPath, [process.argv[1], "--uso"], { detached: true, stdio: "ignore", windowsHide: true, env: process.env }).unref();
-  } catch {}
+  } catch (e) { return `falhou ao iniciar: ${e.code || e.message}`; }
+  return "";
 }
 
 const janela = (j) => {
@@ -130,10 +146,17 @@ function tiposDaTranscricao(arquivo) {
   return tipos;
 }
 
-function gravarDiagnostico(e) {
+function gravarDiagnostico(e, uso) {
   const nomes = Object.keys(process.env).filter((n) => /^(CLAUDE|ANTHROPIC)/.test(n)).sort();
   const extra = e.transcript_path ? { tipos_na_conversa: tiposDaTranscricao(e.transcript_path) } : {};
-  try { gravar(path.join(DIR, "diagnostico.json"), { variaveis: nomes, campos_do_evento: Object.keys(e).sort(), plataforma: process.platform, em: Date.now(), ...extra }); } catch {}
+  const credenciais = fs.existsSync(path.join(BASE, ".credentials.json"));
+  try {
+    gravar(path.join(DIR, "diagnostico.json"), {
+      versao_hook: VERSAO, em: Date.now(), plataforma: process.platform, evento: e.hook_event_name,
+      uso: { endereco: tipoDoEndereco(), tem_token: !!tokenDoAmbiente(), tem_credentials_json: credenciais, consulta: uso || "iniciada" },
+      variaveis: nomes, campos_do_evento: Object.keys(e).sort(), ...extra,
+    });
+  } catch {}
 }
 
 async function main() {
@@ -152,8 +175,9 @@ async function main() {
     return;
   }
 
-  if (e.hook_event_name === "SessionStart" || e.hook_event_name === "Stop") gravarDiagnostico(e);
-  if (e.hook_event_name === "UserPromptSubmit" || e.hook_event_name === "Stop" || e.hook_event_name === "SessionStart") talvezConsultarUso();
+  const evUso = e.hook_event_name === "UserPromptSubmit" || e.hook_event_name === "Stop" || e.hook_event_name === "SessionStart";
+  const uso = evUso ? talvezConsultarUso() : "evento sem consulta";
+  if (e.hook_event_name === "SessionStart" || e.hook_event_name === "Stop") gravarDiagnostico(e, uso);
 
   const estado = estadoDoEvento(e);
   if (!estado) return;
