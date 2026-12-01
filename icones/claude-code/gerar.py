@@ -161,11 +161,17 @@ def comando(glifo, nome):
     return tecla(gl(glifo, CINZA) + texto(cmd(nome), tam=19 if len(nome) <= 7 else 16 if len(nome) <= 9 else 14))
 
 
-def radial(nome, barra=True):
-    """Fatia do menu radial (Janela pop-up de funções): só a palavra, bem grande, para ler de longe."""
-    tam = min(46, int(138 / (0.6 * len(nome))))
-    marca = linha("M54 104 H90", TERRA, 8) if barra else ""
-    return tecla(texto(nome, CREME, y=72 + tam // 3, tam=tam) + marca)
+def radial(nome, partes=None):
+    """Fatia do menu radial (Janela pop-up de funções). A fatia aparece com uns 50 px na tela,
+    então só a palavra, ocupando a tecla inteira. Palavras longas vão em duas linhas."""
+    linhas = partes or [nome]
+    maior = max(len(l) for l in linhas)
+    tam = min(58, int(136 / (0.6 * maior)))
+    if len(linhas) == 1:
+        return tecla(texto(nome, CREME, y=72 + int(tam * 0.36), tam=tam)
+                     + linha("M58 118 H86", TERRA, 7))
+    a, b = linhas
+    return tecla(texto(a, CREME, y=70, tam=tam) + texto(b, TERRA, y=70 + int(tam * 0.95), tam=tam))
 
 
 def navegacao(glifo, rotulo):
@@ -245,14 +251,14 @@ def fundo_largo(nome, sub):
 
 
 ICONES = {
-    "radial-compact": radial("compact"),
-    "radial-clear": radial("clear"),
-    "radial-context": radial("context"),
-    "radial-usage": radial("usage"),
-    "radial-review": radial("review"),
-    "radial-simplify": radial("simplify"),
-    "radial-resume": radial("resume"),
-    "radial-commit": radial("commit", barra=False),
+    "radial-compact": radial("compact", ["com", "pact"]),
+    "radial-clear": radial("clear", ["cle", "ar"]),
+    "radial-context": radial("context", ["con", "text"]),
+    "radial-usage": radial("usage", ["us", "age"]),
+    "radial-review": radial("review", ["re", "view"]),
+    "radial-simplify": radial("simplify", ["simp", "lify"]),
+    "radial-resume": radial("resume", ["re", "sume"]),
+    "radial-commit": radial("commit", ["com", "mit"]),
     # comum / desktop página 1
     "parar": controle("parar", "parar"),
     "nova-sessao": controle("mais", "nova"),
