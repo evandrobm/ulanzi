@@ -226,3 +226,53 @@ test("nome da sessão: título da conversa ou primeira mensagem em vez de scratc
   fs.writeFileSync(path.join(dir, "sessions/s1.json"), JSON.stringify({ ...s, cwd: "/x/ulanzi", transcript: tr2 }));
   assert.equal(ler(dir).status.projeto, "ulanzi");
 });
+
+test("dial escolhe o comando e a tecla Comandos mostra o escolhido", async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-dial-"));
+  fs.mkdirSync(path.join(home, ".claude", "ulanzi"), { recursive: true });
+  const wss = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+  let proc;
+  t.after(() => { proc?.kill(); for (const c of wss.clients) c.terminate(); wss.close(); });
+  await new Promise((ok) => wss.once("listening", ok));
+  const recebidas = [];
+  let sock;
+  const conectado = new Promise((ok) => wss.on("connection", (s) => { sock = s; s.on("message", (m) => recebidas.push(JSON.parse(m))); ok(); }));
+  proc = spawn(process.execPath, [path.join(PACOTE, "plugin/app.js"), "127.0.0.1", String(wss.address().port), "pt-BR"], {
+    env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "" }, stdio: "ignore",
+  });
+  await conectado;
+  const esperar = async (cond, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) { const r = recebidas.find(cond); if (r) return r; await new Promise((r) => setTimeout(r, 50)); }
+    throw new Error("tempo esgotado");
+  };
+  await esperar((m) => m.cmd === "connected");
+  const enviar = (o) => sock.send(JSON.stringify(o));
+  const tecla = { uuid: `${UUID}.comandos`, key: "0_2", actionid: "id-cmd" };
+  const dial = { uuid: `${UUID}.dial`, key: "0_2", actionid: "id-dial", controller: "Encoder" };
+  const daTecla = (m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === "id-cmd";
+
+  enviar({ cmd: "add", ...tecla, param: {} });
+  enviar({ cmd: "add", ...dial, param: {} });
+  assert.match(svgDe(await esperar(daTecla)), />com<.*>pact</s);
+
+  recebidas.length = 0;
+  enviar({ cmd: "dialrotate", ...dial, rotateEvent: "right" });
+  assert.match(svgDe(await esperar(daTecla)), />cle<.*>ar</s);
+
+  recebidas.length = 0;
+  enviar({ cmd: "dialrotate", ...dial, rotateEvent: "left" });
+  enviar({ cmd: "dialrotate", ...dial, rotateEvent: "left" });
+  await new Promise((r) => setTimeout(r, 300));
+  const ultima = recebidas.filter(daTecla).pop();
+  assert.match(svgDe(ultima), />com<.*>mit</s, "antes do primeiro volta para o último");
+
+  // Girar apertado troca de sessão, não de comando.
+  recebidas.length = 0;
+  enviar({ cmd: "dialdown", ...dial });
+  enviar({ cmd: "dialrotate", ...dial, rotateEvent: "hold—right" });
+  enviar({ cmd: "dialup", ...dial });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(recebidas.filter(daTecla).filter((m) => !/>com<.*>mit</s.test(svgDe(m))).length, 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(home, ".claude/ulanzi/config.json"), "utf8")).comando, 7);
+});

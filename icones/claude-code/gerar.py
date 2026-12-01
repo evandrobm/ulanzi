@@ -251,6 +251,11 @@ def fundo_largo(nome, sub):
 
 
 ICONES = {
+    # ícone da ação "Comandos no dial" do plugin: anel do dial com setas de girar
+    "dial-comandos": tecla('<circle cx="72" cy="62" r="30" fill="none" stroke="#F0EEE6" stroke-width="8"/>'
+                           + linha("M30 40 A48 48 0 0 1 52 18", TERRA, 7) + linha("M52 18 L40 16 M52 18 L48 30", TERRA, 7)
+                           + linha("M114 84 A48 48 0 0 1 92 106", TERRA, 7) + linha("M92 106 L104 108 M92 106 L96 94", TERRA, 7)
+                           + texto("comandos", CINZA, y=128, tam=16)),
     "radial-compact": radial("compact", ["com", "pact"]),
     "radial-clear": radial("clear", ["cle", "ar"]),
     "radial-context": radial("context", ["con", "text"]),

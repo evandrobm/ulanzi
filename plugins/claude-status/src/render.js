@@ -153,4 +153,18 @@ export function contexto(pct, rotulo = "contexto", tokens = null) {
   return tecla(trilho + arco + centro + texto(curto(rotulo, 14), COR.CREME, { y: 126, tam: 14 }));
 }
 
+/**
+ * Tecla Comandos: o comando escolhido em letra grande (duas linhas) e a posição na lista em pontos.
+ * @param {string[]} partes  @param {number} i  @param {number} n  @param {boolean} destaque pisca ao rodar
+ */
+export function comando(partes, i, n, destaque = false) {
+  const [a, b] = partes.length > 1 ? partes : [partes[0], ""];
+  const maior = Math.max(a.length, b.length);
+  const tam = Math.min(54, Math.floor(130 / (0.6 * maior)));
+  let corpo = texto(a, COR.CREME, { y: b ? 62 : 80, tam }) + (b ? texto(b, COR.TERRA, { y: 62 + Math.round(tam * 0.95), tam }) : "");
+  const passo = 12, x0 = 72 - ((n - 1) * passo) / 2;
+  for (let k = 0; k < n; k++) corpo += `<circle cx="${x0 + k * passo}" cy="128" r="${k === i ? 4 : 2.5}" fill="${k === i ? COR.TERRA : COR.TRILHO}"/>`;
+  return tecla(corpo, destaque ? "#2E2B27" : COR.FUNDO, destaque ? COR.TERRA : null);
+}
+
 export const paraDataUrl = (svg) => "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");

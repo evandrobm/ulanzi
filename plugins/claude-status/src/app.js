@@ -9,12 +9,16 @@ import { fileURLToPath } from "node:url";
 import UlanziApi from "./sdk/libs/ulanziApi.js";
 import * as desenho from "./render.js";
 import { ler } from "./estado.js";
-import { ativarApp, digitarComando } from "./sistema.js";
+import { ativarApp, digitarComando, trocarSessao } from "./sistema.js";
+import { COMANDOS, normalizar, giro } from "./comandos.js";
 import { atualizarUso, iniciarUsoConta, ultimoResultado } from "./uso-conta.js";
 import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
 
 const UUID = "com.evandrobm.ulanzi.claudestatus";
-const ACAO = { status: `${UUID}.status`, uso: `${UUID}.uso`, contexto: `${UUID}.contexto` };
+const ACAO = {
+  status: `${UUID}.status`, uso: `${UUID}.uso`, contexto: `${UUID}.contexto`,
+  comandos: `${UUID}.comandos`, dial: `${UUID}.dial`,
+};
 const TIPO = Object.fromEntries(Object.entries(ACAO).map(([k, v]) => [v, k]));
 
 // Raiz do pacote .ulanziPlugin (este arquivo roda como plugin/app.js depois do build).
@@ -79,6 +83,10 @@ function svgDa(t) {
     const semana = t.settings.janela === "semana";
     const j = semana ? dados.limites.semana : dados.limites.cinco;
     return desenho.uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : desenho.tempoAte(j?.resets_at), j ? "" : motivoSemUso());
+  }
+  if (t.tipo === "comandos") {
+    const c = COMANDOS[indiceComando()];
+    return desenho.comando(c.partes, indiceComando(), COMANDOS.length, Date.now() < destaqueAte);
   }
   if (t.tipo === "contexto") {
     const c = dados.contexto;
@@ -169,6 +177,8 @@ async function tocar(jsn) {
     return;
   }
 
+  if (t.tipo === "comandos") return executarComando(ctx);
+
   if (t.tipo === "contexto") {
     const r = await digitarComando(t.settings.comando || "/compact");
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano para compactar.");
@@ -181,6 +191,54 @@ async function tocar(jsn) {
     }
   }
 }
+
+// ---------- seletor de comandos (dial do D100H + tecla Comandos do D200H) ----------
+
+let destaqueAte = 0;
+const indiceComando = () => normalizar(Number(lerConfig().comando) || 0);
+
+function escolherComando(passo) {
+  gravarConfig({ comando: normalizar(indiceComando() + passo) });
+  for (const [ctx, t] of teclas) if (t.tipo === "comandos") desenhar(ctx);
+}
+
+async function executarComando(ctx) {
+  const c = COMANDOS[indiceComando()];
+  destaqueAte = Date.now() + 500;
+  desenharTodas();
+  setTimeout(() => desenharTodas(), 600);
+  const r = await digitarComando(c.texto);
+  if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano para rodar o comando.");
+  else if (r === "sem-suporte") $UD.toast("Rodar comandos pela tecla ainda não funciona neste sistema.");
+  else if (r === "erro") { if (ctx) $UD.showAlert(ctx); $UD.toast("Não consegui digitar o comando."); }
+}
+
+// Dial: girar escolhe; apertar e soltar sem girar roda; girar apertado troca de sessão no Claude.
+const dialApertado = new Map(); // context -> girou enquanto apertado?
+
+$UD.on("dialrotate", (jsn) => {
+  const t = garantir(jsn);
+  if (!t || t.tipo !== "dial") return;
+  const g = giro(jsn);
+  if (!g) return;
+  if (g.apertado) {
+    if (dialApertado.has(jsn.context)) dialApertado.set(jsn.context, true);
+    trocarSessao(g.passo);
+  } else {
+    escolherComando(g.passo);
+  }
+});
+$UD.on("dialdown", (jsn) => {
+  const t = garantir(jsn);
+  if (t?.tipo === "dial") dialApertado.set(jsn.context, false);
+});
+$UD.on("dialup", (jsn) => {
+  const t = garantir(jsn);
+  if (t?.tipo !== "dial") return;
+  const girou = dialApertado.get(jsn.context);
+  dialApertado.delete(jsn.context);
+  if (!girou) executarComando(null);
+});
 
 // ---------- instâncias ----------
 

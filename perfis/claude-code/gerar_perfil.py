@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.1.6"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.2.0"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -97,6 +97,36 @@ def comandos(id_, pre):
     return {"Action": "com.ulanzi.deck.popkey.pop", "ActionID": id_, "ActionParam": {"Actions": fatias},
             "LinkedTitle": True, "Name": "Comandos", "Plugin": POP, "ViewParam": view("comandos-radial", "")}
 
+# Comandos no D200H:
+#   "pasta" (padrão, ideia do Evandro em 01/12/2026): a tecla abre uma pasta com um comando por tecla, letra grande;
+#   "dial": tecla do plugin que mostra o comando escolhido girando o dial do D100H;
+#   "roda": Janela pop-up de funções do Studio (fatias pequenas, só com o mouse).
+MODO_COMANDOS = "pasta"
+PAGINA_PASTA = {"Name": "Página", "UUID": "com.ulanzi.deck.page", "Version": "1.0"}
+
+def pasta(id_, nome, pasta_uuid, icone):
+    return {"Action": "com.ulanzi.ulanzideck.page.folder", "ActionID": id_, "ActionParam": {"ProfileUUID": pasta_uuid},
+            "LinkedTitle": True, "Name": nome, "Plugin": PAGINA_PASTA, "ViewParam": view(icone)}
+
+def voltar(id_):
+    return {"Action": "com.ulanzi.ulanzideck.page.back", "ActionID": id_, "ActionParam": {},
+            "LinkedTitle": True, "Name": "Voltar", "State": 0, "ViewParam": view("nav-voltar")}
+
+def pagina_comandos(so, p, tela_larga):
+    """Pasta Comandos do D200H: Voltar no canto, um comando por tecla, Uso e Contexto embaixo para consulta."""
+    k = lambda pos: uid(p, "pasta", pos)
+    posicoes = ["1_0", "2_0", "3_0", "4_0", "0_1", "1_1", "2_1", "3_1"]
+    teclas = {"0_0": voltar(k("0_0"))}
+    for pos, (txt, ic) in zip(posicoes, RADIAL):
+        nome = txt if txt.startswith("/") else "Commit"
+        teclas[pos] = texto(k(pos), nome, txt, True, ic, "")
+    teclas["1_2"] = plugin(k("1_2"), "uso", "Uso do plano", "uso-5h")
+    teclas["2_2"] = plugin(k("2_2"), "contexto", "Contexto", "uso-contexto")
+    teclas["3_2"] = dict(tela_larga, ActionID=k("3_2"))
+    teclas["Icon"] = {}  # os perfis exportados trazem essa chave vazia nas páginas de pasta
+    return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
+            "Icon": "", "Name": "Comandos"}
+
 # ---------------------------------------------------------------- D200H
 def pagina_d200h(so):
     p = f"d200h/{so}"
@@ -113,7 +143,9 @@ def pagina_d200h(so):
         "2_1": hotkey(k("2_1"), "Code", hk(["cmd"], "3"), "modo-code"),
         "3_1": hotkey(k("3_1"), "Modo", hk(["cmd", "shift"], "m"), "modo"),
         "4_1": hotkey(k("4_1"), "Modelo", hk(["cmd", "shift"], "i"), "modelo"),
-        "0_2": comandos(k("0_2"), p),
+        "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "nav-comandos") if MODO_COMANDOS == "pasta"
+                else plugin(k("0_2"), "comandos", "Comandos", "radial-compact") if MODO_COMANDOS == "dial"
+                else comandos(k("0_2"), p)),
         "1_2": plugin(k("1_2"), "uso", "Uso do plano", "uso-5h"),
         "2_2": plugin(k("2_2"), "contexto", "Contexto", "uso-contexto"),
         # Tela larga: modo 2 = Fundo sólido com a imagem de ViewParam (1 = relógio, o padrão do Studio).
@@ -121,8 +153,10 @@ def pagina_d200h(so):
                 "ActionParam": {"SmallViewMode": 2}, "LinkedTitle": True, "Name": "Tela larga",
                 "Plugin": {}, "ViewParam": view("tela-larga-desktop")},
     }
-    return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
-            "Icon": "", "Name": "Claude"}
+    pagina = {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
+              "Icon": "", "Name": "Claude"}
+    pastas = {uid(p, "pasta-comandos"): pagina_comandos(so, p, teclas["3_2"])} if MODO_COMANDOS == "pasta" else {}
+    return pagina, pastas
 
 # ---------------------------------------------------------------- D100H
 # Posições do D100H (perfil padrão exportado + manual):
@@ -147,6 +181,9 @@ def pagina_d100h(so):
                 "knob_hold_left": knob(hk([], "up")),
             },
             "LinkedTitle": True, "Name": "Sessões", "State": 0, "ViewParam": [{"IconRel": "", "Text": "Sessões"}]}
+    if MODO_COMANDOS == "dial":
+        # Ação do plugin: girar escolhe o comando, apertar roda, girar apertado troca de sessão.
+        dial = plugin(k("dial"), "dial", "Comandos no dial", "dial-comandos")
     botoes = {
         "0_0": hotkey(k("0_0"), "Parar", hk([], "esc"), None, "Parar"),
         "1_0": hotkey(k("1_0"), "Falar", falar(so), None, "Falar"),
@@ -157,7 +194,7 @@ def pagina_d100h(so):
         "1_2": hotkey(k("1_2"), "Nova sessão", hk(["cmd"], "n"), None, "Nova sessão"),
     }
     return {"Controllers": [{"Actions": {"0_2": dial}, "Type": "Encoder"}, {"Actions": botoes, "Type": "Keypad"}],
-            "Icon": "", "Name": "Claude"}
+            "Icon": "", "Name": "Claude"}, {}
 
 # ---------------------------------------------------------------- empacotar
 def icones_usados(pagina):
@@ -170,7 +207,8 @@ def icones_usados(pagina):
             ver(sub)
     for c in pagina["Controllers"]:
         for a in c["Actions"].values():
-            ver(a)
+            if isinstance(a, dict):
+                ver(a)
     return sorted(out)
 
 def icone_perfil():
@@ -179,7 +217,8 @@ def icone_perfil():
     im.save(b, "PNG")
     return b.getvalue()
 
-def empacotar(destino, modelo, dev_uuid, versao, pagina, chave):
+def empacotar(destino, modelo, dev_uuid, versao, paginas, chave):
+    pagina, pastas = paginas
     pid = uid("perfil", chave)
     pag = uid("pagina", chave)
     raiz = f"{pid}.ulanziProfile/"
@@ -195,6 +234,13 @@ def empacotar(destino, modelo, dev_uuid, versao, pagina, chave):
         z.writestr(raiz + f"Profiles/{pag}/manifest.json", json.dumps(pagina, ensure_ascii=False, separators=(",", ":")))
         for nome in icones_usados(pagina):
             z.write(PNG / f"{nome}.png", raiz + f"Profiles/{pag}/Images/{nome}.png")
+        # Pastas: páginas em Profiles/ que não entram em Pages.Pages.
+        for puid, ppag in pastas.items():
+            for d in [f"Profiles/{puid}/", f"Profiles/{puid}/Files/", f"Profiles/{puid}/Images/"]:
+                z.writestr(zipfile.ZipInfo(raiz + d), b"")
+            z.writestr(raiz + f"Profiles/{puid}/manifest.json", json.dumps(ppag, ensure_ascii=False, separators=(",", ":")))
+            for nome in icones_usados(ppag):
+                z.write(PNG / f"{nome}.png", raiz + f"Profiles/{puid}/Images/{nome}.png")
     destino.write_bytes(b"#Version: 2\n" + buf.getvalue())
 
 def main():

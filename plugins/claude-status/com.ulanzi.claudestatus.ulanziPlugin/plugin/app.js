@@ -4950,6 +4950,15 @@ function contexto(pct, rotulo = "contexto", tokens = null) {
   const centro = tokens ? texto(`${p}%`, COR.CREME, { y: 62, tam: 20 }) + texto(mil(tokens), COR.CINZA, { y: 78, tam: 12, peso: 500 }) : texto(`${p}%`, COR.CREME, { y: 68, tam: 22 });
   return tecla(trilho + arco + centro + texto(curto(rotulo, 14), COR.CREME, { y: 126, tam: 14 }));
 }
+function comando(partes, i, n, destaque = false) {
+  const [a, b] = partes.length > 1 ? partes : [partes[0], ""];
+  const maior = Math.max(a.length, b.length);
+  const tam = Math.min(54, Math.floor(130 / (0.6 * maior)));
+  let corpo = texto(a, COR.CREME, { y: b ? 62 : 80, tam }) + (b ? texto(b, COR.TERRA, { y: 62 + Math.round(tam * 0.95), tam }) : "");
+  const passo = 12, x0 = 72 - (n - 1) * passo / 2;
+  for (let k = 0; k < n; k++) corpo += `<circle cx="${x0 + k * passo}" cy="128" r="${k === i ? 4 : 2.5}" fill="${k === i ? COR.TERRA : COR.TRILHO}"/>`;
+  return tecla(corpo, destaque ? "#2E2B27" : COR.FUNDO, destaque ? COR.TERRA : null);
+}
 var paraDataUrl = (svg) => "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
 
 // src/estado.js
@@ -5190,20 +5199,20 @@ $id = 0; [U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(), [ref]$id)
   }
   return null;
 }
-async function digitarComando(comando) {
+async function digitarComando(comando2) {
   if (!MAC && !WIN) return "sem-suporte";
   const frente = await appNaFrente();
   if (frente === null) return "erro";
   if (WIN) {
     if (!APPS_CLAUDE_WIN.includes(frente.toLowerCase())) return "outro-app";
-    const txt2 = comando.replace(/[+^%~(){}[\]]/g, (c) => `{${c}}`).replace(/'/g, "''");
+    const txt2 = comando2.replace(/[+^%~(){}[\]]/g, (c) => `{${c}}`).replace(/'/g, "''");
     const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.SendKeys]::SendWait('${txt2}'); Start-Sleep -Milliseconds 350
 [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); 'ok'`);
     return r2 === "ok" ? "ok" : "erro";
   }
   if (!APPS_CLAUDE.includes(frente)) return "outro-app";
-  const txt = comando.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const txt = comando2.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const r = await osascript(`tell application "System Events"
   keystroke "${txt}"
   delay 0.35
@@ -5211,6 +5220,43 @@ async function digitarComando(comando) {
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
+}
+async function trocarSessao(direcao) {
+  if (!MAC && !WIN) return "sem-suporte";
+  const frente = await appNaFrente();
+  if (frente === null) return "erro";
+  const tecla2 = direcao > 0 ? "]" : "[";
+  if (WIN) {
+    if (frente.toLowerCase() !== "claude") return "outro-app";
+    const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.SendKeys]::SendWait('^+{${tecla2}}'); 'ok'`);
+    return r2 === "ok" ? "ok" : "erro";
+  }
+  if (frente !== "Claude") return "outro-app";
+  const r = await osascript(`tell application "System Events" to keystroke "${tecla2}" using {command down, shift down}
+return "ok"`);
+  return r === "ok" ? "ok" : "erro";
+}
+
+// src/comandos.js
+var COMANDOS = [
+  { texto: "/compact", partes: ["com", "pact"] },
+  { texto: "/clear", partes: ["cle", "ar"] },
+  { texto: "/context", partes: ["con", "text"] },
+  { texto: "/usage", partes: ["us", "age"] },
+  { texto: "/code-review", partes: ["re", "view"] },
+  { texto: "/simplify", partes: ["simp", "lify"] },
+  { texto: "/resume", partes: ["re", "sume"] },
+  { texto: "Fa\xE7a commit das mudan\xE7as", partes: ["com", "mit"] }
+];
+var normalizar = (i) => (i % COMANDOS.length + COMANDOS.length) % COMANDOS.length;
+function giro(jsn) {
+  const r = String(jsn?.rotateEvent ?? jsn?.param?.rotateEvent ?? jsn?.rotate ?? "").replace(/[—–]/g, "-").toLowerCase();
+  if (r === "left" || r === "leftrotate") return { passo: -1, apertado: false };
+  if (r === "right" || r === "rightrotate") return { passo: 1, apertado: false };
+  if (r === "hold-left") return { passo: -1, apertado: true };
+  if (r === "hold-right") return { passo: 1, apertado: true };
+  return null;
 }
 
 // src/uso-conta.js
@@ -5432,7 +5478,13 @@ function remover() {
 
 // src/app.js
 var UUID = "com.evandrobm.ulanzi.claudestatus";
-var ACAO = { status: `${UUID}.status`, uso: `${UUID}.uso`, contexto: `${UUID}.contexto` };
+var ACAO = {
+  status: `${UUID}.status`,
+  uso: `${UUID}.uso`,
+  contexto: `${UUID}.contexto`,
+  comandos: `${UUID}.comandos`,
+  dial: `${UUID}.dial`
+};
 var TIPO = Object.fromEntries(Object.entries(ACAO).map(([k, v]) => [v, k]));
 var RAIZ = path4.resolve(path4.dirname(fileURLToPath(import.meta.url)), "..");
 var PASTA_HOOKS = path4.join(RAIZ, "hooks");
@@ -5485,6 +5537,10 @@ function svgDa(t) {
     const semana = t.settings.janela === "semana";
     const j = semana ? dados.limites.semana : dados.limites.cinco;
     return uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : tempoAte(j?.resets_at), j ? "" : motivoSemUso());
+  }
+  if (t.tipo === "comandos") {
+    const c = COMANDOS[indiceComando()];
+    return comando(c.partes, indiceComando(), COMANDOS.length, Date.now() < destaqueAte);
   }
   if (t.tipo === "contexto") {
     const c = dados.contexto;
@@ -5565,6 +5621,7 @@ async function tocar(jsn) {
     desenhar(ctx, true);
     return;
   }
+  if (t.tipo === "comandos") return executarComando(ctx);
   if (t.tipo === "contexto") {
     const r = await digitarComando(t.settings.comando || "/compact");
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano para compactar.");
@@ -5575,6 +5632,49 @@ async function tocar(jsn) {
     }
   }
 }
+var destaqueAte = 0;
+var indiceComando = () => normalizar(Number(lerConfig().comando) || 0);
+function escolherComando(passo) {
+  gravarConfig({ comando: normalizar(indiceComando() + passo) });
+  for (const [ctx, t] of teclas) if (t.tipo === "comandos") desenhar(ctx);
+}
+async function executarComando(ctx) {
+  const c = COMANDOS[indiceComando()];
+  destaqueAte = Date.now() + 500;
+  desenharTodas();
+  setTimeout(() => desenharTodas(), 600);
+  const r = await digitarComando(c.texto);
+  if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano para rodar o comando.");
+  else if (r === "sem-suporte") $UD.toast("Rodar comandos pela tecla ainda n\xE3o funciona neste sistema.");
+  else if (r === "erro") {
+    if (ctx) $UD.showAlert(ctx);
+    $UD.toast("N\xE3o consegui digitar o comando.");
+  }
+}
+var dialApertado = /* @__PURE__ */ new Map();
+$UD.on("dialrotate", (jsn) => {
+  const t = garantir(jsn);
+  if (!t || t.tipo !== "dial") return;
+  const g = giro(jsn);
+  if (!g) return;
+  if (g.apertado) {
+    if (dialApertado.has(jsn.context)) dialApertado.set(jsn.context, true);
+    trocarSessao(g.passo);
+  } else {
+    escolherComando(g.passo);
+  }
+});
+$UD.on("dialdown", (jsn) => {
+  const t = garantir(jsn);
+  if (t?.tipo === "dial") dialApertado.set(jsn.context, false);
+});
+$UD.on("dialup", (jsn) => {
+  const t = garantir(jsn);
+  if (t?.tipo !== "dial") return;
+  const girou = dialApertado.get(jsn.context);
+  dialApertado.delete(jsn.context);
+  if (!girou) executarComando(null);
+});
 function garantir(jsn) {
   const ctx = jsn.context;
   let t = teclas.get(ctx);

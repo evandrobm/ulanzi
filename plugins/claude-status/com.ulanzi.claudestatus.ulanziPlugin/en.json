@@ -14,6 +14,14 @@
     {
       "Name": "Context",
       "Tooltip": "Context used by the active session. Press to type /compact"
+    },
+    {
+      "Name": "Commands",
+      "Tooltip": "Shows the command picked with the dial. Press to type it in Claude"
+    },
+    {
+      "Name": "Commands dial",
+      "Tooltip": "Turn to pick a command, press to run it, turn while pressed to switch sessions"
     }
   ],
   "Localization": {

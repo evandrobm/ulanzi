@@ -14,6 +14,14 @@
     {
       "Name": "Contexto",
       "Tooltip": "Contexto usado pela sessão ativa. Toque para digitar /compact"
+    },
+    {
+      "Name": "Comandos",
+      "Tooltip": "Mostra o comando escolhido no dial. Toque para escrever no Claude"
+    },
+    {
+      "Name": "Comandos no dial",
+      "Tooltip": "Rode para escolher o comando, prima para executar, rode premido para mudar de sessão"
     }
   ],
   "Localization": {

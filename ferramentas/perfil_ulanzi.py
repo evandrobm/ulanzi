@@ -57,7 +57,8 @@ def mostrar(caminho):
         topo = "página" if pid in perfil["Pages"]["Pages"] else "pasta"
         print(f"\n[{topo} {pid[:8]}] {pag.get('Name', '')}")
         for c in pag["Controllers"]:
-            for pos in sorted(c["Actions"], key=lambda p: (int(p.split("_")[1]), int(p.split("_")[0]))):
+            # Páginas de pasta trazem uma chave "Icon" vazia junto das posições: pula.
+            for pos in sorted((p for p in c["Actions"] if "_" in p), key=lambda p: (int(p.split("_")[1]), int(p.split("_")[0]))):
                 a = c["Actions"][pos]
                 lugar = NOME_D100H.get(pos, pos) if modelo == "Dial" else pos
                 print(f"  {c['Type'][:6]:6} {lugar:18} {a.get('Name', ''):14} {resumo(a)}")
@@ -107,15 +108,20 @@ def conferir(caminho):
     return not erros
 
 
-def previa(caminho, saida):
+def previa(caminho, saida, nome_pagina=None):
+    """Desenha a página atual, ou a página/pasta com esse nome (ex.: "Comandos")."""
     from PIL import Image, ImageDraw
     z, raiz, perfil, paginas = abrir(caminho)
     pag_id = perfil["Pages"]["Current"]
+    if nome_pagina:
+        pag_id = next(i for i, p in paginas.items() if p.get("Name") == nome_pagina or i.startswith(nome_pagina))
     teclas = next(c for c in paginas[pag_id]["Controllers"] if c["Type"] == "Keypad")["Actions"]
     t, m = 196, 24
     im = Image.new("RGB", (5 * t + 6 * m, 3 * t + 4 * m), "#0E0E0D")
     d = ImageDraw.Draw(im)
     for pos, a in teclas.items():
+        if "_" not in pos:
+            continue
         c, r = map(int, pos.split("_"))
         x, y = m + c * (t + m), m + r * (t + m)
         w = 2 * t + m if pos == "3_2" else t
@@ -136,4 +142,4 @@ if __name__ == "__main__":
     elif cmd == "conferir":
         sys.exit(0 if conferir(arq) else 1)
     elif cmd == "previa":
-        previa(arq, sys.argv[3])
+        previa(arq, sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)

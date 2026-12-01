@@ -83,7 +83,7 @@ Cada ação:
 | `com.ulanzi.ulanzideck.system.open` | `{"Path": "firefox"}` | no Mac, o caminho do `.app` |
 | `com.ulanzi.ulanzideck.system.website` | `{"Url": "..."}` | |
 | `com.ulanzi.ulanzideck.page.folder` | `{"ProfileUUID": "<uuid da pasta>"}` | plugin `com.ulanzi.deck.page` |
-| `com.ulanzi.ulanzideck.page.back` | `{}` | volta da pasta, fica em `0_0` |
+| `com.ulanzi.ulanzideck.page.back` | `{}` | volta da pasta, fica em `0_0`, sem `Plugin`. A página da pasta traz também uma chave `"Icon": {}` junto das posições em `Actions` |
 | `com.ulanzi.deck.popkey.pop` | `{"Actions": [8 ações ou {}]}` | **Janela pop-up de funções** (menu radial); cada fatia é uma ação completa |
 | `com.ulanzi.ulanzideck.smallwindow.window` | `{"SmallViewMode": 2}` | tela larga do D200H, `Plugin: {}`. `1` = relógio (padrão), `2` = Fundo sólido, com a imagem de `ViewParam[0].Icon` (confirmado no perfil exportado pelo Evandro em 01/12/2026) |
 | `com.ulanzi.dial.system.hotkey` (botão do D100H) | `{"Hotkey": "Ctrl+V", "KnobFunc": "func.paste"}` | funções prontas do D100H |

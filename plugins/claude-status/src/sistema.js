@@ -94,3 +94,25 @@ end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
+
+/**
+ * Troca de sessão no app do Claude (⌘⇧] / ⌘⇧[ no Mac, Ctrl+Shift+] / [ no Windows),
+ * só com o Claude na frente.
+ * @param {1|-1} direcao
+ */
+export async function trocarSessao(direcao) {
+  if (!MAC && !WIN) return "sem-suporte";
+  const frente = await appNaFrente();
+  if (frente === null) return "erro";
+  const tecla = direcao > 0 ? "]" : "[";
+  if (WIN) {
+    if (frente.toLowerCase() !== "claude") return "outro-app";
+    const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.SendKeys]::SendWait('^+{${tecla}}'); 'ok'`);
+    return r === "ok" ? "ok" : "erro";
+  }
+  if (frente !== "Claude") return "outro-app";
+  const r = await osascript(`tell application "System Events" to keystroke "${tecla}" using {command down, shift down}
+return "ok"`);
+  return r === "ok" ? "ok" : "erro";
+}

@@ -2,9 +2,9 @@
   "Author": "Evandro",
   "Name": "Claude Status",
   "Description": "Claude Code status, plan usage and context on your keys",
-  "Detail": "Shows on Ulanzi keys whether Claude Code is working, waiting for you or done, how much of the 5-hour and weekly plan limits you have used, and how full the session context is. Setup: add the Status key, open its settings and click Connect to Claude Code (adds hooks and a status line to ~/.claude/settings.json, with a backup). Works with the Claude Code CLI and with local Code sessions of the Claude desktop app.",
+  "Detail": "Shows on Ulanzi keys whether Claude Code is working, waiting for you or done, how much of the 5-hour and weekly plan limits you have used, and how full the session context is. Setup: add the Status key, open its settings and click Connect to Claude Code (adds hooks and a status line to ~/.claude/settings.json, with a backup). Works with the Claude Code CLI and with local Code sessions of the Claude desktop app. Commands: put the Commands key on the D200H and the Commands dial on the D100H. Turn the dial to pick a Claude Code command (shown big on the key), press the dial or the key to run it, and turn the dial while pressed to switch sessions.",
   "Icon": "assets/icons/plugin.png",
-  "Version": "0.1.6",
+  "Version": "0.2.0",
   "Category": "Claude Status",
   "CategoryIcon": "assets/icons/categoria.png",
   "CodePath": "plugin/app.js",
@@ -18,41 +18,130 @@
       "UUID": "com.evandrobm.ulanzi.claudestatus.status",
       "PropertyInspectorPath": "property-inspector/status/inspector.html",
       "state": 0,
-      "States": [{ "Name": "Status", "Image": "assets/icons/status.png" }],
+      "States": [
+        {
+          "Name": "Status",
+          "Image": "assets/icons/status.png"
+        }
+      ],
       "Tooltip": "Claude Code status. Press to bring the session app to the front",
       "SupportedInMultiActions": false,
       "DisableAutomaticStates": true,
-      "Controllers": ["Keypad"],
-      "Devices": ["D200", "D200H", "D200X"]
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": [
+        "D200",
+        "D200H",
+        "D200X"
+      ]
     },
     {
       "Name": "Plan usage",
       "Icon": "assets/icons/uso.png",
       "UUID": "com.evandrobm.ulanzi.claudestatus.uso",
       "state": 0,
-      "States": [{ "Name": "Usage", "Image": "assets/icons/uso.png" }],
+      "States": [
+        {
+          "Name": "Usage",
+          "Image": "assets/icons/uso.png"
+        }
+      ],
       "Tooltip": "5-hour or weekly plan limit. Press to switch",
       "SupportedInMultiActions": false,
       "DisableAutomaticStates": true,
-      "Controllers": ["Keypad"],
-      "Devices": ["D200", "D200H", "D200X"]
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": [
+        "D200",
+        "D200H",
+        "D200X"
+      ]
     },
     {
       "Name": "Context",
       "Icon": "assets/icons/contexto.png",
       "UUID": "com.evandrobm.ulanzi.claudestatus.contexto",
       "state": 0,
-      "States": [{ "Name": "Context", "Image": "assets/icons/contexto.png" }],
+      "States": [
+        {
+          "Name": "Context",
+          "Image": "assets/icons/contexto.png"
+        }
+      ],
       "Tooltip": "Context used by the active session. Press to type /compact",
       "SupportedInMultiActions": false,
       "DisableAutomaticStates": true,
-      "Controllers": ["Keypad"],
-      "Devices": ["D200", "D200H", "D200X"]
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": [
+        "D200",
+        "D200H",
+        "D200X"
+      ]
+    },
+    {
+      "Name": "Commands",
+      "Icon": "assets/icons/comandos.png",
+      "UUID": "com.evandrobm.ulanzi.claudestatus.comandos",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Commands",
+          "Image": "assets/icons/comandos.png"
+        }
+      ],
+      "Tooltip": "Shows the command picked with the dial. Press to type it in Claude",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": [
+        "D200",
+        "D200H",
+        "D200X"
+      ]
+    },
+    {
+      "Name": "Commands dial",
+      "Icon": "assets/icons/dial.png",
+      "UUID": "com.evandrobm.ulanzi.claudestatus.dial",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Commands dial",
+          "Image": "assets/icons/dial.png"
+        }
+      ],
+      "Tooltip": "Turn to pick a command, press to run it, turn while pressed to switch sessions",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Encoder"
+      ],
+      "Devices": [
+        "Dial",
+        "D100N"
+      ],
+      "Encoder": {
+        "layout": "$UA1"
+      }
     }
   ],
   "OS": [
-    { "Platform": "mac", "MinimumVersion": "10.15" },
-    { "Platform": "windows", "MinimumVersion": "10" }
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
   ],
-  "Software": { "MinVersion": "3.3.0" }
+  "Software": {
+    "MinVersion": "3.3.0"
+  }
 }
