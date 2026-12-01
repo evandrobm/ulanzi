@@ -199,6 +199,7 @@ async function tocar(jsn) {
   if (t.tipo === "menu") {
     if (foraDoCode(t)) { $UD.toast("Esta tecla só funciona na aba Code do app Claude."); return; }
     const menu = t.settings.menu;
+    if (abrindo.has(menu)) await abrindo.get(menu); // a pasta ainda está abrindo o menu
     const jaAberto = menuAberto.has(menu);
     // A escolha fecha o menu: tira a marca antes de esperar, porque a pasta pode voltar sozinha
     // (e mandaria Esc) enquanto as teclas ainda estão sendo enviadas.
@@ -206,6 +207,7 @@ async function tocar(jsn) {
     const r = t.settings.navegar
       ? await navegarNoMenu(t.settings.navegar)
       : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
+    registro(`toque ${menu} ${t.settings.navegar || t.settings.opcao} jaAberto=${jaAberto} -> ${r}`);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o número da opção desta tecla.");
     else if (r === "sem-suporte") $UD.toast("Ainda não funciona neste sistema.");
@@ -279,27 +281,58 @@ $UD.on("dialup", (jsn) => {
 // dela), o plugin abre o menu do app sozinho; as teclas de número então só apertam o número.
 // Se a pasta fecha sem escolha (Voltar), o plugin manda Esc para fechar o menu.
 const menuAberto = new Map();   // menu -> hora em que a pasta abriu o menu
+const abrindo = new Map();      // menu -> promessa da abertura em andamento
 const ultimaAbertura = new Map(); // menu -> hora (evita abrir de novo com as várias teclas da pasta)
+let pastaAtual = null;          // { menu, desde, contextos } enquanto uma dessas pastas está na tela
 let conectadoEm = Date.now();
 $UD.onConnected(() => { conectadoEm = Date.now(); });
 
-async function pastaApareceu(t) {
-  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
+// Registro simples para diagnóstico (~/.claude/ulanzi/plugin-log.txt): só eventos e resultados.
+function registro(msg) {
+  try {
+    const arq = path.join(caminhos().dir, "plugin-log.txt");
+    let linhas = [];
+    try { linhas = fs.readFileSync(arq, "utf8").split("\n").filter(Boolean).slice(-300); } catch {}
+    linhas.push(`${new Date().toISOString()} ${msg}`);
+    fs.mkdirSync(path.dirname(arq), { recursive: true });
+    fs.writeFileSync(arq, linhas.join("\n") + "\n");
+  } catch {}
+}
+
+// Qualquer tecla do plugin que aparece: se for de outra página, a pasta foi fechada.
+function teclaApareceu(ctx, t, evento) {
+  registro(`${evento} ${t.tipo}${t.settings.menu ? " " + t.settings.menu : ""} ${ctx.split("___")[1] || ""}`);
+  if (pastaAtual && Date.now() - pastaAtual.desde > 800 && !pastaAtual.contextos.has(ctx)) saiuDaPasta();
+  if (pastaAtual && Date.now() - pastaAtual.desde <= 800) pastaAtual.contextos.add(ctx);
+  if (t.tipo === "menu" && t.settings.abrePasta) pastaApareceu(ctx, t);
+}
+
+function pastaApareceu(ctx, t) {
   const menu = t.settings.menu, agora = Date.now();
   if (agora - conectadoEm < 3000) return; // Studio abrindo: não é a pessoa entrando na pasta
   if (agora - (ultimaAbertura.get(menu) || 0) < 1500) return;
   ultimaAbertura.set(menu, agora);
+  pastaAtual = { menu, desde: agora, contextos: new Set([ctx]) };
   if (foraDoCode(t)) return;
-  const r = await escolherNoMenu(menu, 0);
-  if (r === "ok") menuAberto.set(menu, agora);
+  const p = escolherNoMenu(menu, 0).then((r) => {
+    registro(`abrir menu ${menu} -> ${r}`);
+    if (r === "ok" && pastaAtual?.menu === menu) menuAberto.set(menu, agora);
+  }).finally(() => abrindo.delete(menu));
+  abrindo.set(menu, p);
 }
 
-function pastaSumiu(t) {
-  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
-  const menu = t.settings.menu;
+function saiuDaPasta() {
+  const menu = pastaAtual.menu;
+  pastaAtual = null;
+  registro(`saiu da pasta ${menu} menuAberto=${menuAberto.has(menu)}`);
   if (!menuAberto.has(menu)) return;
   menuAberto.delete(menu);
-  navegarNoMenu("fechar");
+  navegarNoMenu("fechar").then((r) => registro(`fechar menu -> ${r}`));
+}
+
+function pastaSumiu(ctx, t) {
+  registro(`setactive=false ${t.tipo}${t.settings.menu ? " " + t.settings.menu : ""}`);
+  if (pastaAtual && pastaAtual.contextos.has(ctx) && t.tipo === "menu" && t.settings.abrePasta) saiuDaPasta();
 }
 
 // ---------- instâncias ----------
@@ -327,7 +360,7 @@ $UD.onAdd((jsn) => {
   if (!t) return;
   t.ativo = true;
   desenhar(jsn.context, true);
-  pastaApareceu(t);
+  teclaApareceu(jsn.context, t, "add");
 });
 
 $UD.onParamFromApp((jsn) => { garantir(jsn); desenhar(jsn.context, true); });
@@ -342,8 +375,8 @@ $UD.onSetActive((jsn) => {
   const t = garantir(jsn);
   if (!t) return;
   t.ativo = !!jsn.active;
-  if (t.ativo) { desenhar(jsn.context, true); pastaApareceu(t); }
-  else pastaSumiu(t);
+  if (t.ativo) { desenhar(jsn.context, true); teclaApareceu(jsn.context, t, "setactive"); }
+  else pastaSumiu(jsn.context, t);
 });
 
 $UD.onClear((jsn) => {

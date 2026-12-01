@@ -5782,9 +5782,11 @@ async function tocar(jsn) {
       return;
     }
     const menu = t.settings.menu;
+    if (abrindo.has(menu)) await abrindo.get(menu);
     const jaAberto = menuAberto.has(menu);
     if (!t.settings.navegar || t.settings.navegar === "escolher") menuAberto.delete(menu);
     const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
+    registro(`toque ${menu} ${t.settings.navegar || t.settings.opcao} jaAberto=${jaAberto} -> ${r}`);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o n\xFAmero da op\xE7\xE3o desta tecla.");
     else if (r === "sem-suporte") $UD.toast("Ainda n\xE3o funciona neste sistema.");
@@ -5848,27 +5850,57 @@ $UD.on("dialup", (jsn) => {
   if (!girou) executarComando(null);
 });
 var menuAberto = /* @__PURE__ */ new Map();
+var abrindo = /* @__PURE__ */ new Map();
 var ultimaAbertura = /* @__PURE__ */ new Map();
+var pastaAtual = null;
 var conectadoEm = Date.now();
 $UD.onConnected(() => {
   conectadoEm = Date.now();
 });
-async function pastaApareceu(t) {
-  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
+function registro(msg) {
+  try {
+    const arq = path4.join(caminhos().dir, "plugin-log.txt");
+    let linhas = [];
+    try {
+      linhas = fs5.readFileSync(arq, "utf8").split("\n").filter(Boolean).slice(-300);
+    } catch {
+    }
+    linhas.push(`${(/* @__PURE__ */ new Date()).toISOString()} ${msg}`);
+    fs5.mkdirSync(path4.dirname(arq), { recursive: true });
+    fs5.writeFileSync(arq, linhas.join("\n") + "\n");
+  } catch {
+  }
+}
+function teclaApareceu(ctx, t, evento) {
+  registro(`${evento} ${t.tipo}${t.settings.menu ? " " + t.settings.menu : ""} ${ctx.split("___")[1] || ""}`);
+  if (pastaAtual && Date.now() - pastaAtual.desde > 800 && !pastaAtual.contextos.has(ctx)) saiuDaPasta();
+  if (pastaAtual && Date.now() - pastaAtual.desde <= 800) pastaAtual.contextos.add(ctx);
+  if (t.tipo === "menu" && t.settings.abrePasta) pastaApareceu(ctx, t);
+}
+function pastaApareceu(ctx, t) {
   const menu = t.settings.menu, agora = Date.now();
   if (agora - conectadoEm < 3e3) return;
   if (agora - (ultimaAbertura.get(menu) || 0) < 1500) return;
   ultimaAbertura.set(menu, agora);
+  pastaAtual = { menu, desde: agora, contextos: /* @__PURE__ */ new Set([ctx]) };
   if (foraDoCode(t)) return;
-  const r = await escolherNoMenu(menu, 0);
-  if (r === "ok") menuAberto.set(menu, agora);
+  const p = escolherNoMenu(menu, 0).then((r) => {
+    registro(`abrir menu ${menu} -> ${r}`);
+    if (r === "ok" && pastaAtual?.menu === menu) menuAberto.set(menu, agora);
+  }).finally(() => abrindo.delete(menu));
+  abrindo.set(menu, p);
 }
-function pastaSumiu(t) {
-  if (t.tipo !== "menu" || !t.settings.abrePasta) return;
-  const menu = t.settings.menu;
+function saiuDaPasta() {
+  const menu = pastaAtual.menu;
+  pastaAtual = null;
+  registro(`saiu da pasta ${menu} menuAberto=${menuAberto.has(menu)}`);
   if (!menuAberto.has(menu)) return;
   menuAberto.delete(menu);
-  navegarNoMenu("fechar");
+  navegarNoMenu("fechar").then((r) => registro(`fechar menu -> ${r}`));
+}
+function pastaSumiu(ctx, t) {
+  registro(`setactive=false ${t.tipo}${t.settings.menu ? " " + t.settings.menu : ""}`);
+  if (pastaAtual && pastaAtual.contextos.has(ctx) && t.tipo === "menu" && t.settings.abrePasta) saiuDaPasta();
 }
 function garantir(jsn) {
   const ctx = jsn.context;
@@ -5891,7 +5923,7 @@ $UD.onAdd((jsn) => {
   if (!t) return;
   t.ativo = true;
   desenhar(jsn.context, true);
-  pastaApareceu(t);
+  teclaApareceu(jsn.context, t, "add");
 });
 $UD.onParamFromApp((jsn) => {
   garantir(jsn);
@@ -5912,8 +5944,8 @@ $UD.onSetActive((jsn) => {
   t.ativo = !!jsn.active;
   if (t.ativo) {
     desenhar(jsn.context, true);
-    pastaApareceu(t);
-  } else pastaSumiu(t);
+    teclaApareceu(jsn.context, t, "setactive");
+  } else pastaSumiu(jsn.context, t);
 });
 $UD.onClear((jsn) => {
   for (const p of jsn.param || []) teclas.delete(p.context);
