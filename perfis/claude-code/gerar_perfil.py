@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.1"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.2"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -79,9 +79,9 @@ def texto(id_, nome, txt, enter=True, icone=None, rotulo=None):
     return {"Action": "com.ulanzi.ulanzideck.system.text", "ActionID": id_, "ActionParam": {"Text": txt, "Enter": enter},
             "LinkedTitle": True, "Name": nome, "Plugin": SISTEMA, "State": 0, "ViewParam": view(icone, rotulo)}
 
-def plugin(id_, acao, nome, icone, param=None):
+def plugin(id_, acao, nome, icone, param=None, titulo=""):
     return {"Action": f"com.evandrobm.ulanzi.claudestatus.{acao}", "ActionID": id_, "ActionParam": param or {},
-            "LinkedTitle": True, "Name": nome, "Plugin": PLUGIN, "State": 0, "ViewParam": view(icone, "")}
+            "LinkedTitle": True, "Name": nome, "Plugin": PLUGIN, "State": 0, "ViewParam": view(icone, titulo)}
 
 # Menu radial "Comandos": 8 fatias que digitam o comando e dão Enter.
 # Ícones próprios das fatias (radial-*): só a palavra, grande, porque a fatia aparece pequena na tela.
@@ -131,56 +131,48 @@ def pagina_comandos(so, p, tela_larga):
     return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
             "Icon": "", "Name": "Comandos"}
 
-# Pasta Modelo (ideia do Evandro em 01/12/2026): cada tecla abre o menu do app e aperta o número da opção,
-# pela ação "Opção de menu" do plugin (claude-status 0.3.0). Ordem dos menus vista no app em 01/12/2026.
-# O menu de esforço (Cmd/Ctrl+Shift+E) só existe na aba Code.
-MODELOS = [("Opus", "modelo-opus"), ("Fable", "modelo-fable"), ("Sonnet", "modelo-sonnet"), ("Haiku", "modelo-haiku")]
-ESFORCOS = ["Baixo", "Médio", "Alto", "Extra", "Máx"]
+# Pastas Modelo, Esforço e Modo (pedido do Evandro em 01/12/2026): todas no mesmo padrão. Cada tecla abre
+# o menu do app e aperta o número da opção (ação "Opção de menu" do plugin). O ícone é só o número; o nome
+# fica no título da tecla, que dá para editar no Studio quando o app mudar (ex.: versão nova de um modelo).
+# Ordem dos menus vista no app em 01/12/2026. Esforço e Modo só existem na aba Code: o plugin apaga essas
+# teclas fora dela (no Windows; no Mac ainda ficam acesas).
+MENUS = {
+    "modelo": {"nome": "Modelo", "atalho": (["cmd", "shift"], "i"),
+               "opcoes": ["Opus 5.5", "Fable 5.2", "Sonnet 5.5", "Haiku 5.5"]},
+    "esforco": {"nome": "Esforço", "atalho": (["cmd", "shift"], "e"),
+                "opcoes": ["Baixo", "Médio", "Alto", "Extra", "Máx"]},
+    "modo": {"nome": "Modo", "atalho": (["cmd", "shift"], "m"),
+             "opcoes": ["Automático", "Manual", "Aceitar\nedições", "Planejamento"]},
+}
 
-def pagina_modelo(so, p, tela_larga):
-    k = lambda pos: uid(p, "pasta-modelo", pos)
+def pagina_menu(so, p, menu, tela_larga):
+    """Opções na linha de cima; na 5ª tecla, se sobrar, o próprio menu (para "Mais modelos", "Ignorar permissões")."""
+    m = MENUS[menu]
+    k = lambda pos: uid(p, f"pasta-{menu}", pos)
     teclas = {}
-    for i, (nome, ic) in enumerate(MODELOS):
+    for i, nome in enumerate(m["opcoes"]):
         pos = f"{i}_0"
-        teclas[pos] = plugin(k(pos), "menu", f"Modelo {nome}", ic, {"menu": "modelo", "opcao": i + 1})
-    teclas["4_0"] = hotkey(k("4_0"), "Menu de modelos", atalho(so, ["cmd", "shift"], "i"), "menu-modelo")
-    for i, nome in enumerate(ESFORCOS):
-        pos = f"{i}_1"
-        ic = f"esforco-{i + 1}"
-        teclas[pos] = plugin(k(pos), "menu", f"Esforço {nome}", ic, {"menu": "esforco", "opcao": i + 1, "icone": ic})
+        rotulo = nome.replace("\n", " ")
+        teclas[pos] = plugin(k(pos), "menu", f"{m['nome']}: {rotulo}", f"opcao-{menu}-{i + 1}", {"menu": menu, "opcao": i + 1}, nome)
+    if len(m["opcoes"]) < 5:
+        teclas["4_0"] = plugin(k("4_0"), "menu", f"Menu {m['nome']}", f"menu-{menu}", {"menu": menu, "opcao": 0})
     teclas["0_2"] = voltar(k("0_2"))
     teclas["1_2"] = plugin(k("1_2"), "uso", "Uso do plano", "uso-5h")
     teclas["2_2"] = plugin(k("2_2"), "contexto", "Contexto", "uso-contexto")
     teclas["3_2"] = dict(tela_larga, ActionID=k("3_2"))
     teclas["Icon"] = {}
     return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
-            "Icon": "", "Name": "Modelo"}
+            "Icon": "", "Name": m["nome"]}
 
-# Linha do meio, teclas 0_1 a 2_1. Eram Chat/Cowork/Code com Cmd/Ctrl+1/2/3, mas esses atalhos
-# só trocam o item fixado, no Mac e no Windows (teste do Evandro em 01/12/2026). Opções com atalhos
-# da documentação da aba Code (code.claude.com/docs/en/desktop):
-LINHA_DO_MEIO = "esforco-sessoes"  # escolha do Evandro em 01/12/2026
-OPCOES_MEIO = {
-    "esforco-chat-terminal": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Chat lateral", ["cmd"], ";", "chat-lateral"),
-                              ("Terminal", ["ctrl"], "`", "terminal")],
-    "esforco-sessoes": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Sessão anterior", ["cmd", "shift"], "[", "sessao-anterior"),
-                        ("Próxima sessão", ["cmd", "shift"], "]", "sessao-proxima")],
-    "diff-terminal-chat": [("Diff", ["cmd", "shift"], "d", "diff"), ("Terminal", ["ctrl"], "`", "terminal"),
-                           ("Chat lateral", ["cmd"], ";", "chat-lateral")],
-}
-
-# Esforço e Modo só existem na aba Code: viram teclas do plugin (opção 0 = só abre o menu), que ficam
-# apagadas fora da aba Code (o plugin lê a aba ativa no Windows; no Mac ficam sempre acesas por enquanto).
-SO_CODE = {"Esforço": "esforco", "Modo": "modo"}
-
-def tecla_menu(k_, nome, so, mods, t, ic):
-    if nome in SO_CODE:
-        return plugin(k_, "menu", nome, ic, {"menu": SO_CODE[nome], "opcao": 0, "icone": ic})
-    return hotkey(k_, nome, atalho(so, mods, t), ic)
-
-def linha_do_meio(so, k):
-    return {pos: tecla_menu(k(pos), nome, so, mods, t, ic)
-            for pos, (nome, mods, t, ic) in zip(["0_1", "1_1", "2_1"], OPCOES_MEIO[LINHA_DO_MEIO])}
+# Linha do meio do D200H: sessões à esquerda, os três menus juntos à direita (pedido do Evandro em 01/12/2026).
+# Chat/Cowork/Code com Cmd/Ctrl+1/2/3 não servem: só trocam o item fixado (teste dele no Mac e no Windows).
+def linha_do_meio(so, k, p):
+    return {
+        "0_1": hotkey(k("0_1"), "Sessão anterior", atalho(so, ["cmd", "shift"], "["), "sessao-anterior"),
+        "1_1": hotkey(k("1_1"), "Próxima sessão", atalho(so, ["cmd", "shift"], "]"), "sessao-proxima"),
+        **{pos: pasta(k(pos), MENUS[m]["nome"], uid(p, f"pasta-{m}"), f"pasta-{m}")
+           for pos, m in [("2_1", "esforco"), ("3_1", "modo"), ("4_1", "modelo")]},
+    }
 
 # ---------------------------------------------------------------- D200H
 def pagina_d200h(so):
@@ -193,9 +185,7 @@ def pagina_d200h(so):
         "2_0": hotkey(k("2_0"), "Parar", hk([], "esc"), "parar"),
         "3_0": plugin(k("3_0"), "status", "Status", "status-trabalhando"),
         "4_0": hotkey(k("4_0"), "Nova sessão", hk(["cmd"], "n"), "nova-sessao"),
-        **linha_do_meio(so, k),
-        "3_1": tecla_menu(k("3_1"), "Modo", so, ["cmd", "shift"], "m", "modo"),
-        "4_1": pasta(k("4_1"), "Modelo", uid(p, "pasta-modelo"), "pasta-modelo"),
+        **linha_do_meio(so, k, p),
         "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "pasta-comandos") if MODO_COMANDOS == "pasta"
                 else plugin(k("0_2"), "comandos", "Comandos", "radial-compact") if MODO_COMANDOS == "dial"
                 else comandos(k("0_2"), p)),
@@ -209,7 +199,8 @@ def pagina_d200h(so):
     pagina = {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
               "Icon": "", "Name": "Claude"}
     pastas = {uid(p, "pasta-comandos"): pagina_comandos(so, p, teclas["3_2"])} if MODO_COMANDOS == "pasta" else {}
-    pastas[uid(p, "pasta-modelo")] = pagina_modelo(so, p, teclas["3_2"])
+    for m in MENUS:
+        pastas[uid(p, f"pasta-{m}")] = pagina_menu(so, p, m, teclas["3_2"])
     return pagina, pastas
 
 # ---------------------------------------------------------------- D100H

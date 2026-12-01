@@ -301,12 +301,13 @@ test("Esforço e Modo ficam apagados fora da aba Code e não apertam nada", asyn
   const esforco = { uuid: `${UUID}.menu`, key: "0_1", actionid: "id-esf" };
   const modelo = { uuid: `${UUID}.menu`, key: "0_0", actionid: "id-mod" };
   const de = (id) => (m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === id;
-  enviar({ cmd: "add", ...esforco, param: { menu: "esforco", opcao: 0, icone: "esforco" } });
+  enviar({ cmd: "add", ...esforco, param: { menu: "esforco", opcao: 3 } });
   enviar({ cmd: "add", ...modelo, param: { menu: "modelo", opcao: 1 } });
+  const doModelo = svgDe(await esperar(de("id-mod")));
+  assert.match(doModelo, />1</);
+  assert.doesNotMatch(doModelo, /só Code/, "modelo funciona em qualquer aba");
   // Primeiro desenha normal; quando o vigia diz "outra", apaga.
   await esperar((m) => de("id-esf")(m) && /só Code/.test(svgDe(m)));
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(recebidas.filter(de("id-mod")).length, 0, "sem ícone no perfil, a tecla do modelo fica com o ícone do perfil");
   recebidas.length = 0;
   enviar({ cmd: "run", ...esforco, param: {} });
   const aviso = await esperar((m) => /toast/i.test(m.cmd || ""));

@@ -180,3 +180,17 @@ export function apagada(svg, aviso) {
     + `<rect x="30" y="8" width="84" height="24" rx="12" fill="${COR.TRILHO}"/>`
     + texto(aviso, COR.CREME, { y: 25, tam: 14 }) + "</svg>";
 }
+
+// Glifos dos menus (mesmos de icones/claude-code/gerar.py), para o canto das teclas de opção.
+const GLIFO_MENU = {
+  modelo: (c) => linha("M72 32 L104 48 L72 64 L40 48 Z", c, 7) + linha("M40 62 L72 78 L104 62", c, 7) + linha("M40 76 L72 92 L104 76", c, 7),
+  esforco: (c) => linha("M38 84 A36 36 0 0 1 106 84", c) + linha("M72 84 L92 56", c) + `<circle cx="72" cy="84" r="6" fill="${c}"/>`,
+  modo: (c) => linha("M42 46 H96 L84 34 M102 76 H48 L60 88", c),
+};
+
+/** Opção numerada de um menu (igual a opcao() em gerar.py). O nome fica no título da tecla no Studio. */
+export function opcaoMenu(menu, n) {
+  const g = GLIFO_MENU[menu] ? `<g transform="translate(8 4) scale(0.32)">${GLIFO_MENU[menu](COR.CINZA)}</g>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">`
+    + `<rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + g + texto(String(n), COR.CREME, { y: 90, tam: 76 }) + "</svg>";
+}

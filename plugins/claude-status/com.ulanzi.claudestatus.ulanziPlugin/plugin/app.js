@@ -4968,6 +4968,15 @@ function apagada(svg, aviso) {
   const base = fundo ? fundo[0].replace(/fill="[^"]*"/, `fill="${COR.FUNDO}"`) : "";
   return svg.slice(0, ini) + base + `<g opacity="0.25">${corpo}</g><rect x="30" y="8" width="84" height="24" rx="12" fill="${COR.TRILHO}"/>` + texto(aviso, COR.CREME, { y: 25, tam: 14 }) + "</svg>";
 }
+var GLIFO_MENU = {
+  modelo: (c) => linha("M72 32 L104 48 L72 64 L40 48 Z", c, 7) + linha("M40 62 L72 78 L104 62", c, 7) + linha("M40 76 L72 92 L104 76", c, 7),
+  esforco: (c) => linha("M38 84 A36 36 0 0 1 106 84", c) + linha("M72 84 L92 56", c) + `<circle cx="72" cy="84" r="6" fill="${c}"/>`,
+  modo: (c) => linha("M42 46 H96 L84 34 M102 76 H48 L60 88", c)
+};
+function opcaoMenu(menu, n) {
+  const g = GLIFO_MENU[menu] ? `<g transform="translate(8 4) scale(0.32)">${GLIFO_MENU[menu](COR.CINZA)}</g>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + g + texto(String(n), COR.CREME, { y: 90, tam: 76 }) + "</svg>";
+}
 
 // src/estado.js
 import fs2 from "node:fs";
@@ -5655,22 +5664,11 @@ function svgDa(t) {
   return null;
 }
 var aba = null;
-var svgsMenu = /* @__PURE__ */ new Map();
-function svgIcone(nome) {
-  if (!/^[a-z0-9-]+$/.test(nome || "")) return null;
-  if (!svgsMenu.has(nome)) {
-    try {
-      svgsMenu.set(nome, fs5.readFileSync(path4.join(RAIZ, "assets", "teclas", `${nome}.svg`), "utf8"));
-    } catch {
-      svgsMenu.set(nome, null);
-    }
-  }
-  return svgsMenu.get(nome);
-}
 var foraDoCode = (t) => !!MENUS[t.settings.menu]?.soCode && aba === "outra";
 function desenhoMenu(t) {
-  const svg = svgIcone(t.settings.icone);
-  if (!svg) return null;
+  const n = Number(t.settings.opcao);
+  if (!Number.isInteger(n) || n < 1) return null;
+  const svg = opcaoMenu(t.settings.menu, n);
   return foraDoCode(t) ? apagada(svg, "s\xF3 Code") : svg;
 }
 function desenhar(context, forcar = false) {

@@ -131,6 +131,19 @@ def previa(caminho, saida, nome_pagina=None):
             im.paste(k, (x, y), k)
         else:
             d.rounded_rectangle((x, y, x + w, y + t), 24, outline="#555")
+        # Título da tecla (aproximação: o Studio escreve embaixo, em branco, com sombra).
+        txt = (a.get("ViewParam") or [{}])[0].get("Text", "")
+        if txt:
+            from PIL import ImageFont
+            try:
+                f = ImageFont.truetype("DejaVuSans-Bold.ttf", 24)
+            except OSError:
+                f = ImageFont.load_default()
+            linhas = txt.split("\n")
+            for i, l in enumerate(linhas):
+                ly = y + t - 14 - (len(linhas) - i) * 28
+                for dx, dy, cor in [(2, 2, "#000"), (0, 0, "#fff")]:
+                    d.text((x + w / 2 + dx, ly + dy), l, font=f, fill=cor, anchor="ma")
     im.save(saida)
     print(saida)
 

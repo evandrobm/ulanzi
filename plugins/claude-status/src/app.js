@@ -96,22 +96,14 @@ function svgDa(t) {
   return null;
 }
 
-// Teclas "Opção de menu": o ícone vem do pacote (assets/teclas/<icone>.svg, escolhido pelo perfil).
-// Esforço e Modo só existem na aba Code; fora dela a tecla fica apagada. Sem "icone", fica o do perfil.
+// Teclas "Opção de menu": o plugin desenha o número da opção; o nome fica no título da tecla no Studio
+// (o desenho não mexe no título). Esforço e Modo só existem na aba Code; fora dela a tecla fica apagada.
 let aba = null; // "code" | "outra" | null (não sabemos)
-const svgsMenu = new Map();
-function svgIcone(nome) {
-  if (!/^[a-z0-9-]+$/.test(nome || "")) return null;
-  if (!svgsMenu.has(nome)) {
-    try { svgsMenu.set(nome, fs.readFileSync(path.join(RAIZ, "assets", "teclas", `${nome}.svg`), "utf8")); }
-    catch { svgsMenu.set(nome, null); }
-  }
-  return svgsMenu.get(nome);
-}
 const foraDoCode = (t) => !!MENUS[t.settings.menu]?.soCode && aba === "outra";
 function desenhoMenu(t) {
-  const svg = svgIcone(t.settings.icone);
-  if (!svg) return null;
+  const n = Number(t.settings.opcao);
+  if (!Number.isInteger(n) || n < 1) return null;
+  const svg = desenho.opcaoMenu(t.settings.menu, n);
   return foraDoCode(t) ? desenho.apagada(svg, "só Code") : svg;
 }
 
