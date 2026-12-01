@@ -199,3 +199,30 @@ test("uso pela conta grava limits.json no formato da status line", async () => {
     globalThis.fetch = antes.fetch;
   }
 });
+
+test("nome da sessão: título da conversa ou primeira mensagem em vez de scratch-...", async () => {
+  const { ler } = await import("../src/estado.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ulanzi-nome-"));
+  fs.mkdirSync(path.join(dir, "sessions"));
+  const tr = path.join(dir, "t.jsonl");
+  const linhas = [
+    { type: "user", message: { role: "user", content: "<lembrete do sistema>" } },
+    { type: "user", message: { role: "user", content: "Teste   do plugin\nnovo" } },
+    { type: "assistant", message: { model: "claude-x", usage: { input_tokens: 10, cache_read_input_tokens: 81990 } } },
+  ];
+  fs.writeFileSync(tr, linhas.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  const s = { session_id: "s1", state: "attention", cwd: "/x/scratch-2026-11-30", transcript: tr, updated_at: Date.now() };
+  fs.writeFileSync(path.join(dir, "sessions/s1.json"), JSON.stringify(s));
+  let r = ler(dir);
+  assert.equal(r.status.projeto, "Teste do plugin novo");
+  assert.equal(r.contexto.tokens, 82000);
+  // Com título salvo na conversa, ele vence.
+  fs.appendFileSync(tr, JSON.stringify({ type: "custom-title", customTitle: "Gerador de perfis" }) + "\n");
+  r = ler(dir);
+  assert.equal(r.status.projeto, "Gerador de perfis");
+  // Pasta de verdade sem título: fica o nome da pasta.
+  const tr2 = path.join(dir, "t2.jsonl");
+  fs.writeFileSync(tr2, linhas.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  fs.writeFileSync(path.join(dir, "sessions/s1.json"), JSON.stringify({ ...s, cwd: "/x/ulanzi", transcript: tr2 }));
+  assert.equal(ler(dir).status.projeto, "ulanzi");
+});

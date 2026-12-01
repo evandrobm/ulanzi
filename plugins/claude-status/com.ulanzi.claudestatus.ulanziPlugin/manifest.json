@@ -4,7 +4,7 @@
   "Description": "Claude Code status, plan usage and context on your keys",
   "Detail": "Shows on Ulanzi keys whether Claude Code is working, waiting for you or done, how much of the 5-hour and weekly plan limits you have used, and how full the session context is. Setup: add the Status key, open its settings and click Connect to Claude Code (adds hooks and a status line to ~/.claude/settings.json, with a backup). Works with the Claude Code CLI and with local Code sessions of the Claude desktop app.",
   "Icon": "assets/icons/plugin.png",
-  "Version": "0.1.2",
+  "Version": "0.1.3",
   "Category": "Claude Status",
   "CategoryIcon": "assets/icons/categoria.png",
   "CodePath": "plugin/app.js",

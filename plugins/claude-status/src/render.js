@@ -82,7 +82,7 @@ export function status(estado, { projeto = "", esperando = 0, quadro = 0 } = {})
   const badge = esperando > 1;
   const corProjeto = estado === "pronto" ? "#5C5850" : estado === "trabalhando" ? "#FBE3D8" : COR.CINZA;
   // Com o contador no canto, o nome do projeto encolhe e vai um pouco para a esquerda.
-  if (projeto) corpo += texto(curto(projeto, badge ? 9 : 12), corProjeto, { y: 26, tam: 13, peso: 500, x: badge ? 58 : 72 });
+  if (projeto) corpo += texto(curto(projeto, badge ? 11 : 15), corProjeto, { y: 26, tam: 12, peso: 500, x: badge ? 58 : 72 });
   if (badge) {
     corpo += `<circle cx="118" cy="26" r="15" fill="${estado === "pronto" ? COR.FUNDO : COR.CREME}"/>`;
     corpo += texto(String(Math.min(esperando, 9)), estado === "pronto" ? COR.CREME : COR.FUNDO, { x: 118, y: 32, tam: 17 });
@@ -130,7 +130,9 @@ export function uso(janela, pct, reseta, motivo = "sem dados") {
  * @param {number|null} pct
  * @param {string} rotulo texto de baixo (nome do projeto ou "contexto")
  */
-export function contexto(pct, rotulo = "contexto") {
+const mil = (n) => (n >= 1000000 ? `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M` : `${Math.round(n / 1000)}k`);
+
+export function contexto(pct, rotulo = "contexto", tokens = null) {
   const trilho = `<circle cx="72" cy="60" r="34" fill="none" stroke="${COR.TRILHO}" stroke-width="10"/>`;
   if (pct === null || pct === undefined) {
     return tecla(trilho + texto("--", COR.CINZA, { y: 68, tam: 22 }) + texto(curto(rotulo, 12), COR.CINZA, { y: 126, tam: 16 }));
@@ -145,7 +147,10 @@ export function contexto(pct, rotulo = "contexto") {
     const x = (72 + 34 * Math.sin(a)).toFixed(1), y = (60 - 34 * Math.cos(a)).toFixed(1);
     arco = `<path d="M72 26 A34 34 0 ${p > 50 ? 1 : 0} 1 ${x} ${y}" fill="none" stroke="${cor}" stroke-width="10" stroke-linecap="round"/>`;
   }
-  return tecla(trilho + arco + texto(`${p}%`, COR.CREME, { y: 68, tam: 22 }) + texto(curto(rotulo, 12), COR.CREME, { y: 126, tam: 16 }));
+  const centro = tokens
+    ? texto(`${p}%`, COR.CREME, { y: 62, tam: 20 }) + texto(mil(tokens), COR.CINZA, { y: 78, tam: 12, peso: 500 })
+    : texto(`${p}%`, COR.CREME, { y: 68, tam: 22 });
+  return tecla(trilho + arco + centro + texto(curto(rotulo, 14), COR.CREME, { y: 126, tam: 14 }));
 }
 
 export const paraDataUrl = (svg) => "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");

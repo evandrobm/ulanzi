@@ -4903,7 +4903,7 @@ function status(estado2, { projeto = "", esperando = 0, quadro: quadro2 = 0 } = 
   corpo += texto(e.rotulo, corRotulo, { tam: e.rotulo.length > 8 ? 15 : 18 });
   const badge = esperando > 1;
   const corProjeto = estado2 === "pronto" ? "#5C5850" : estado2 === "trabalhando" ? "#FBE3D8" : COR.CINZA;
-  if (projeto) corpo += texto(curto(projeto, badge ? 9 : 12), corProjeto, { y: 26, tam: 13, peso: 500, x: badge ? 58 : 72 });
+  if (projeto) corpo += texto(curto(projeto, badge ? 11 : 15), corProjeto, { y: 26, tam: 12, peso: 500, x: badge ? 58 : 72 });
   if (badge) {
     corpo += `<circle cx="118" cy="26" r="15" fill="${estado2 === "pronto" ? COR.FUNDO : COR.CREME}"/>`;
     corpo += texto(String(Math.min(esperando, 9)), estado2 === "pronto" ? COR.CREME : COR.FUNDO, { x: 118, y: 32, tam: 17 });
@@ -4931,7 +4931,8 @@ function uso(janela2, pct, reseta, motivo = "sem dados") {
   const w = Math.max(p > 0 ? 10 : 0, Math.round(104 * p / 100));
   return tecla(texto(janela2, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto(`${p}%`, COR.CREME, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + (w ? `<rect x="20" y="90" width="${w}" height="10" rx="5" fill="${cor}"/>` : "") + (reseta ? texto(`\u21BA ${reseta}`, COR.CINZA, { y: 128, tam: 16, peso: 500 }) : ""));
 }
-function contexto(pct, rotulo = "contexto") {
+var mil = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : `${Math.round(n / 1e3)}k`;
+function contexto(pct, rotulo = "contexto", tokens = null) {
   const trilho = `<circle cx="72" cy="60" r="34" fill="none" stroke="${COR.TRILHO}" stroke-width="10"/>`;
   if (pct === null || pct === void 0) {
     return tecla(trilho + texto("--", COR.CINZA, { y: 68, tam: 22 }) + texto(curto(rotulo, 12), COR.CINZA, { y: 126, tam: 16 }));
@@ -4946,7 +4947,8 @@ function contexto(pct, rotulo = "contexto") {
     const x = (72 + 34 * Math.sin(a)).toFixed(1), y = (60 - 34 * Math.cos(a)).toFixed(1);
     arco = `<path d="M72 26 A34 34 0 ${p > 50 ? 1 : 0} 1 ${x} ${y}" fill="none" stroke="${cor}" stroke-width="10" stroke-linecap="round"/>`;
   }
-  return tecla(trilho + arco + texto(`${p}%`, COR.CREME, { y: 68, tam: 22 }) + texto(curto(rotulo, 12), COR.CREME, { y: 126, tam: 16 }));
+  const centro = tokens ? texto(`${p}%`, COR.CREME, { y: 62, tam: 20 }) + texto(mil(tokens), COR.CINZA, { y: 78, tam: 12, peso: 500 }) : texto(`${p}%`, COR.CREME, { y: 68, tam: 22 });
+  return tecla(trilho + arco + centro + texto(curto(rotulo, 14), COR.CREME, { y: 126, tam: 14 }));
 }
 var paraDataUrl = (svg) => "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
 
@@ -5000,8 +5002,8 @@ function tokensDaTranscricao(arquivo) {
     return null;
   }
   const c = cacheTranscricao.get(arquivo);
-  if (c && c.mtime === st.mtimeMs && c.tamanho === st.size) return c.tokens;
-  let tokens = null;
+  if (c && c.mtime === st.mtimeMs && c.tamanho === st.size) return c.r;
+  let tokens = null, modelo = "";
   try {
     const ler2 = Math.min(st.size, 512 * 1024);
     const fd = fs2.openSync(arquivo, "r");
@@ -5020,11 +5022,73 @@ function tokensDaTranscricao(arquivo) {
       const u = d?.message?.usage;
       if (d.type !== "assistant" || d.isSidechain || !u) continue;
       tokens = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+      modelo = d.message.model || "";
     }
   } catch {
   }
-  cacheTranscricao.set(arquivo, { mtime: st.mtimeMs, tamanho: st.size, tokens });
-  return tokens;
+  const r = tokens === null ? null : { tokens, modelo };
+  cacheTranscricao.set(arquivo, { mtime: st.mtimeMs, tamanho: st.size, r });
+  return r;
+}
+var cacheTitulo = /* @__PURE__ */ new Map();
+var PESO_TITULO = { "custom-title": 4, "ai-title": 3, title: 3, summary: 2 };
+function lerTrecho(fd, inicio, tamanho) {
+  const buf = Buffer.alloc(tamanho);
+  fs2.readSync(fd, buf, 0, tamanho, inicio);
+  return buf.toString("utf8").split("\n");
+}
+function textoDoUsuario(d) {
+  if (d.type !== "user" || d.isMeta || d.isSidechain) return "";
+  const c = d.message?.content;
+  const t = typeof c === "string" ? c : Array.isArray(c) ? c.find((x) => x?.type === "text")?.text || "" : "";
+  if (!t || t.startsWith("<") || t.startsWith("/")) return "";
+  return t.replace(/\s+/g, " ").trim();
+}
+function tituloDaTranscricao(arquivo) {
+  let st;
+  try {
+    st = fs2.statSync(arquivo);
+  } catch {
+    return { titulo: "", primeira: "" };
+  }
+  const c = cacheTitulo.get(arquivo);
+  if (c && c.mtime === st.mtimeMs) return c.r;
+  let melhor = { peso: 0, titulo: "" };
+  let primeira = "";
+  try {
+    const fd = fs2.openSync(arquivo, "r");
+    const cabeca = Math.min(st.size, 128 * 1024);
+    const cauda = Math.min(st.size, 512 * 1024);
+    const linhas = [...lerTrecho(fd, 0, cabeca), ...st.size > cabeca ? lerTrecho(fd, st.size - cauda, cauda) : []];
+    fs2.closeSync(fd);
+    for (const l of linhas) {
+      if (!l.startsWith("{")) continue;
+      const titulo = l.includes("itle") || l.includes('"summary"');
+      if (!titulo && primeira) continue;
+      let d;
+      try {
+        d = JSON.parse(l);
+      } catch {
+        continue;
+      }
+      if (!primeira) primeira = textoDoUsuario(d);
+      const peso = PESO_TITULO[d.type] || 0;
+      const t = d.customTitle || d.aiTitle || d.title || d.summary;
+      if (peso && typeof t === "string" && t.trim() && peso >= melhor.peso) melhor = { peso, titulo: t.trim() };
+    }
+  } catch {
+  }
+  const r = { titulo: melhor.titulo, primeira };
+  cacheTitulo.set(arquivo, { mtime: st.mtimeMs, r });
+  return r;
+}
+function nomeSessao(s) {
+  const pasta = nomeProjeto(s.cwd);
+  const temporaria = !pasta || /^scratch/i.test(pasta);
+  const t = s.transcript ? tituloDaTranscricao(s.transcript) : { titulo: "", primeira: "" };
+  if (t.titulo) return t.titulo;
+  if (temporaria && t.primeira) return t.primeira;
+  return pasta || t.primeira;
 }
 function janelaContexto(tokens, modelo = "") {
   return /1m/i.test(modelo) || tokens > 2e5 ? 1e6 : 2e5;
@@ -5041,7 +5105,7 @@ function ler(dir, agora = Date.now()) {
     const s = ordenadas[0];
     status2 = {
       visual: VISUAL[s.state] || "ociosa",
-      projeto: nomeProjeto(s.cwd),
+      projeto: nomeSessao(s),
       esperando: sessoes.filter((x) => x.state === "notification" || x.state === "attention").length,
       app: s.app || "",
       total: sessoes.length,
@@ -5060,10 +5124,11 @@ function ler(dir, agora = Date.now()) {
   let contexto2 = l ? { pct: typeof l.context_pct === "number" ? l.context_pct : null, projeto: nomeProjeto(l.cwd), modelo: l.model || "", updated_at: l.updated_at } : null;
   const recente = [...sessoes].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0))[0];
   if (recente?.transcript && (!contexto2 || contexto2.pct === null || (recente.updated_at || 0) > (contexto2.updated_at || 0) + 5e3)) {
-    const tokens = tokensDaTranscricao(recente.transcript);
-    if (tokens !== null) {
-      const janela3 = janelaContexto(tokens, recente.model);
-      contexto2 = { pct: 100 * tokens / janela3, tokens, janela: janela3, projeto: nomeProjeto(recente.cwd), modelo: recente.model || "", fonte: "transcricao" };
+    const t = tokensDaTranscricao(recente.transcript);
+    if (t !== null) {
+      const modelo = recente.model || t.modelo;
+      const janela3 = janelaContexto(t.tokens, modelo);
+      contexto2 = { pct: 100 * t.tokens / janela3, tokens: t.tokens, janela: janela3, projeto: nomeSessao(recente), modelo, fonte: "transcricao" };
     }
   }
   return { status: status2, limites, contexto: contexto2, sessoes };
@@ -5416,7 +5481,7 @@ function svgDa(t) {
   }
   if (t.tipo === "contexto") {
     const c = dados.contexto;
-    return contexto(c ? c.pct : null, c?.projeto || "contexto");
+    return contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
   }
   return null;
 }

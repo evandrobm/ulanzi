@@ -75,7 +75,7 @@ function svgDa(t) {
   }
   if (t.tipo === "contexto") {
     const c = dados.contexto;
-    return desenho.contexto(c ? c.pct : null, c?.projeto || "contexto");
+    return desenho.contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
   }
   return null;
 }

@@ -96,10 +96,30 @@ async function consultarUso() {
   gravar(path.join(DIR, "uso-hook.json"), { em: Date.now(), resultado: "ok" });
 }
 
-// Para diagnóstico: só os NOMES das variáveis do Claude que a sessão recebeu, nunca os valores.
-function gravarDiagnostico() {
+// Para diagnóstico: só NOMES (variáveis do Claude que a sessão recebeu e tipos de registro da conversa),
+// nunca valores nem texto da conversa.
+function tiposDaTranscricao(arquivo) {
+  const tipos = {};
+  try {
+    const st = fs.statSync(arquivo);
+    const ler = Math.min(st.size, 2 * 1024 * 1024);
+    const fd = fs.openSync(arquivo, "r");
+    const buf = Buffer.alloc(ler);
+    fs.readSync(fd, buf, 0, ler, st.size - ler);
+    fs.closeSync(fd);
+    for (const l of buf.toString("utf8").split("\n")) {
+      let d; try { d = JSON.parse(l); } catch { continue; }
+      const k = String(d.type || "?");
+      tipos[k] = tipos[k] || Object.keys(d).filter((c) => !/^(message|content|uuid|parentUuid|timestamp)$/.test(c)).sort();
+    }
+  } catch {}
+  return tipos;
+}
+
+function gravarDiagnostico(e) {
   const nomes = Object.keys(process.env).filter((n) => /^(CLAUDE|ANTHROPIC)/.test(n)).sort();
-  try { gravar(path.join(DIR, "diagnostico.json"), { variaveis: nomes, plataforma: process.platform, em: Date.now() }); } catch {}
+  const extra = e.transcript_path ? { tipos_na_conversa: tiposDaTranscricao(e.transcript_path) } : {};
+  try { gravar(path.join(DIR, "diagnostico.json"), { variaveis: nomes, campos_do_evento: Object.keys(e).sort(), plataforma: process.platform, em: Date.now(), ...extra }); } catch {}
 }
 
 async function main() {
@@ -118,7 +138,7 @@ async function main() {
     return;
   }
 
-  if (e.hook_event_name === "SessionStart") gravarDiagnostico();
+  if (e.hook_event_name === "SessionStart" || e.hook_event_name === "Stop") gravarDiagnostico(e);
   if (e.hook_event_name === "UserPromptSubmit" || e.hook_event_name === "Stop" || e.hook_event_name === "SessionStart") talvezConsultarUso();
 
   const estado = estadoDoEvento(e);
