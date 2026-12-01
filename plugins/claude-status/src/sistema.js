@@ -127,6 +127,8 @@ export const MENUS = {
 
 /**
  * Abre um menu do Claude e escolhe a opção pelo número, só com o Claude na frente.
+ * jaAberto: o menu já está aberto (a pasta abriu). Mandar só o número não funciona (teste do Evandro em
+ * 01/12/2026) e o atalho de novo fecha o menu, então fecha com Esc e refaz atalho + número.
  * @param {"modelo"|"esforco"|"modo"} menu  @param {number} opcao 1 a 9, ou 0 para só abrir o menu
  * @returns {Promise<"ok"|"outro-app"|"sem-suporte"|"erro"|"invalido">}
  */
@@ -141,16 +143,18 @@ export async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
     const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-${jaAberto ? "" : `[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')`}
-${n ? `${jaAberto ? "" : "Start-Sleep -Milliseconds 350; "}[System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+${jaAberto ? "[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 200" : ""}
+[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
+${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
 'ok'`);
     return r === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
   const r = await osascript(`tell application "System Events"
-${jaAberto ? "" : `  keystroke "${m.tecla}" using {${usando}}`}${n ? `
-${jaAberto ? "" : "  delay 0.35\n"}  keystroke "${n}"` : ""}
+${jaAberto ? "  key code 53\n  delay 0.2\n" : ""}  keystroke "${m.tecla}" using {${usando}}${n ? `
+  delay 0.35
+  keystroke "${n}"` : ""}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";

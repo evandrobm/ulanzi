@@ -463,15 +463,11 @@ conectar();
 setInterval(atualizar, 1000);
 setInterval(conferirIntegracao, 60 * 1000);
 iniciarUsoConta(caminhos().dir, usoPelaConta, log);
-// Vigia da aba só quando há tecla de Esforço ou Modo (consulta a cada ~1 s um PowerShell à parte).
-let pararVigia = null;
-setInterval(() => {
-  const precisa = [...teclas.values()].some((t) => t.tipo === "menu" && MENUS[t.settings.menu]?.soCode);
-  if (precisa && !pararVigia) {
-    pararVigia = vigiarAba((a) => {
-      if (a === aba) return;
-      aba = a;
-      for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
-    });
-  } else if (!precisa && pararVigia) { pararVigia(); pararVigia = null; aba = null; }
-}, 1000);
+// Vigia da aba ativa do app: liga já no início (a leitura demora alguns segundos para começar a
+// funcionar, e as teclas de Esforço e Modo ficam dentro de pastas que aparecem só quando abertas).
+vigiarAba((a) => {
+  if (a === aba) return;
+  registro(`aba: ${a ?? "?"}`);
+  aba = a;
+  for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
+});

@@ -5280,16 +5280,18 @@ async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
     const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-${jaAberto ? "" : `[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')`}
-${n ? `${jaAberto ? "" : "Start-Sleep -Milliseconds 350; "}[System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+${jaAberto ? "[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 200" : ""}
+[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
+${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
 'ok'`);
     return r2 === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
   const r = await osascript(`tell application "System Events"
-${jaAberto ? "" : `  keystroke "${m.tecla}" using {${usando}}`}${n ? `
-${jaAberto ? "" : "  delay 0.35\n"}  keystroke "${n}"` : ""}
+${jaAberto ? "  key code 53\n  delay 0.2\n" : ""}  keystroke "${m.tecla}" using {${usando}}${n ? `
+  delay 0.35
+  keystroke "${n}"` : ""}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
@@ -6033,18 +6035,9 @@ conectar();
 setInterval(atualizar, 1e3);
 setInterval(conferirIntegracao, 60 * 1e3);
 iniciarUsoConta(caminhos().dir, usoPelaConta, log);
-var pararVigia = null;
-setInterval(() => {
-  const precisa = [...teclas.values()].some((t) => t.tipo === "menu" && MENUS[t.settings.menu]?.soCode);
-  if (precisa && !pararVigia) {
-    pararVigia = vigiarAba((a) => {
-      if (a === aba) return;
-      aba = a;
-      for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
-    });
-  } else if (!precisa && pararVigia) {
-    pararVigia();
-    pararVigia = null;
-    aba = null;
-  }
-}, 1e3);
+vigiarAba((a) => {
+  if (a === aba) return;
+  registro(`aba: ${a ?? "?"}`);
+  aba = a;
+  for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
+});
