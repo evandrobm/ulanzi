@@ -40,6 +40,7 @@ const janela = (j) => {
 };
 
 let ultimo = null;
+let resumo = "";
 /** Resultado da última consulta ("ok", "sem-login", "login-expirado", "sem-rede"...), ou null se ainda não rodou. */
 export const ultimoResultado = () => ultimo;
 
@@ -64,6 +65,8 @@ async function consultar(dir) {
   const j = await r.json().catch(() => null);
   if (!j) return "resposta-invalida";
   const limites = { five_hour: janela(j.five_hour), seven_day: janela(j.seven_day), updated_at: Date.now(), fonte: "conta" };
+  // Para diagnóstico: só os nomes dos campos e os números das duas janelas (nada da conta).
+  resumo = `campos=${Object.keys(j).join(",")} 5h=${JSON.stringify(j.five_hour)} semana=${j.seven_day?.utilization}`;
   const arq = path.join(dir, "limits.json");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(`${arq}.tmp`, JSON.stringify(limites));
@@ -77,7 +80,8 @@ export function iniciarUsoConta(dir, ligado, log = () => {}) {
   const ciclo = async () => {
     if (!ligado()) return;
     const r = await atualizarUso(dir);
-    if (r !== anterior) { log(`uso pela conta: ${r}`); anterior = r; }
+    const msg = `uso pela conta: ${r} ${resumo}`;
+    if (msg !== anterior) { log(msg); anterior = msg; }
   };
   ciclo();
   return setInterval(ciclo, INTERVALO);

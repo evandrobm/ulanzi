@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.7"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.8"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -140,9 +140,10 @@ MENUS = {
     "modelo": {"nome": "Modelo", "atalho": (["cmd", "shift"], "i"),
                "opcoes": ["Opus 5.5", "Fable 5.2", "Sonnet 5.5", "Haiku 5.5"]},
     # Esforço: o número troca o modelo mesmo com o menu de esforço aberto (teste do Evandro em 01/12/2026).
-    # Funcionam as setas (lista circular: Baixo, Médio, Alto, Extra, Máx, Ultracode) e o Enter/Espaço.
+    # Funcionam as setas (lista circular: Baixo, Médio, Alto, Extra, Máx, Ultracode) e o Enter/Espaço; o destaque
+    # começa no nível atual. Diminuir/Aumentar = seta + Enter num toque, e a pasta volta sozinha (pedido do Evandro).
     "esforco": {"nome": "Esforço", "atalho": (["cmd", "shift"], "e"),
-                "navegar": [("subir", "Diminuir"), ("descer", "Aumentar"), ("escolher", "Selecionar")]},
+                "navegar": [("subir", "Diminuir"), ("descer", "Aumentar")]},
     "modo": {"nome": "Modo", "atalho": (["cmd", "shift"], "m"),
              "opcoes": ["Automático", "Manual", "Aceitar\nedições", "Planejar"]},
 }
@@ -175,8 +176,7 @@ def linha_do_meio(so, k, p):
     return {
         "0_1": hotkey(k("0_1"), "Sessão anterior", atalho(so, ["cmd", "shift"], "["), "sessao-anterior"),
         "1_1": hotkey(k("1_1"), "Próxima sessão", atalho(so, ["cmd", "shift"], "]"), "sessao-proxima"),
-        # A pasta Esforço não volta sozinha: abrir, subir e descer são passos de uma mesma escolha.
-        **{pos: pasta(k(pos), MENUS[m]["nome"], uid(p, f"pasta-{m}"), f"pasta-{m}", volta_sozinha=("navegar" not in MENUS[m]))
+        **{pos: pasta(k(pos), MENUS[m]["nome"], uid(p, f"pasta-{m}"), f"pasta-{m}")
            for pos, m in [("2_1", "esforco"), ("3_1", "modo"), ("4_1", "modelo")]},
     }
 

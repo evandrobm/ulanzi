@@ -91,7 +91,8 @@ function svgDa(t) {
   if (t.tipo === "menu") return desenhoMenu(t);
   if (t.tipo === "contexto") {
     const c = dados.contexto;
-    return desenho.contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
+    const svg = desenho.contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
+    return aba === "outra" ? desenho.apagada(svg, "só Code") : svg; // contexto é da sessão da aba Code
   }
   return null;
 }
@@ -204,8 +205,11 @@ async function tocar(jsn) {
     // A escolha fecha o menu: tira a marca antes de esperar, porque a pasta pode voltar sozinha
     // (e mandaria Esc) enquanto as teclas ainda estão sendo enviadas.
     if (!t.settings.navegar || t.settings.navegar === "escolher") menuAberto.delete(menu);
+    // Subir/descer no esforço: seta + Enter num toque só (a pasta volta sozinha depois).
+    const um = t.settings.navegar === "subir" || t.settings.navegar === "descer";
+    if (um) menuAberto.delete(menu);
     const r = t.settings.navegar
-      ? await navegarNoMenu(t.settings.navegar)
+      ? await navegarNoMenu(t.settings.navegar, { escolher: um, abrirAntes: jaAberto ? null : menu })
       : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
     registro(`toque ${menu} ${t.settings.navegar || t.settings.opcao} jaAberto=${jaAberto} -> ${r}`);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
@@ -462,12 +466,12 @@ $UD.onConnected(() => { tentativas = 0; });
 conectar();
 setInterval(atualizar, 1000);
 setInterval(conferirIntegracao, 60 * 1000);
-iniciarUsoConta(caminhos().dir, usoPelaConta, log);
+iniciarUsoConta(caminhos().dir, usoPelaConta, (m) => { log(m); registro(m); });
 // Vigia da aba ativa do app: liga já no início (a leitura demora alguns segundos para começar a
 // funcionar, e as teclas de Esforço e Modo ficam dentro de pastas que aparecem só quando abertas).
 vigiarAba((a) => {
   if (a === aba) return;
   registro(`aba: ${a ?? "?"}`);
   aba = a;
-  for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
+  for (const [ctx, t] of teclas) if (t.tipo === "menu" || t.tipo === "contexto") desenhar(ctx);
 });

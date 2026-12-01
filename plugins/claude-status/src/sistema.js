@@ -125,10 +125,15 @@ export const MENUS = {
   modo: { mods: ["cmd", "shift"], tecla: "m", soCode: true },
 };
 
+// Tecla de número "de verdade": o SendKeys manda o número sem o código físico da tecla (scan code), e o
+// menu do app ignora (teste do Evandro em 01/12/2026: o 2 do teclado funciona, o do SendKeys não).
+// Por isso o número vai pelo keybd_event com o scan code da fileira de cima (1 = 0x02 ... 9 = 0x0A).
+const numeroWin = (n) => `[U.W]::keybd_event(${0x30 + n}, ${n + 1}, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30; [U.W]::keybd_event(${0x30 + n}, ${n + 1}, 2, [UIntPtr]::Zero)`;
+const NUMERO_MAC = [29, 18, 19, 20, 21, 23, 22, 26, 28, 25]; // key codes de 0 a 9
+
 /**
  * Abre um menu do Claude e escolhe a opção pelo número, só com o Claude na frente.
- * jaAberto: o menu já está aberto (a pasta abriu). Mandar só o número não funciona (teste do Evandro em
- * 01/12/2026) e o atalho de novo fecha o menu, então fecha com Esc e refaz atalho + número.
+ * jaAberto: o menu já está aberto (a pasta abriu), então só aperta o número.
  * @param {"modelo"|"esforco"|"modo"} menu  @param {number} opcao 1 a 9, ou 0 para só abrir o menu
  * @returns {Promise<"ok"|"outro-app"|"sem-suporte"|"erro"|"invalido">}
  */
@@ -142,43 +147,60 @@ export async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
   if (WIN) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
+    const passos = [];
+    if (!jaAberto) passos.push(`[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')`);
+    if (n) passos.push(`${jaAberto ? "" : "Start-Sleep -Milliseconds 350; "}${numeroWin(n)}`);
     const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-${jaAberto ? "[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 200" : ""}
-[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
-${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+${USER32}
+${passos.join("\n")}
 'ok'`);
     return r === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
+  const passos = [];
+  if (!jaAberto) passos.push(`  keystroke "${m.tecla}" using {${usando}}`);
+  if (n) passos.push(`${jaAberto ? "" : "  delay 0.35\n"}  key code ${NUMERO_MAC[n]}`);
   const r = await osascript(`tell application "System Events"
-${jaAberto ? "  key code 53\n  delay 0.2\n" : ""}  keystroke "${m.tecla}" using {${usando}}${n ? `
-  delay 0.35
-  keystroke "${n}"` : ""}
+${passos.join("\n")}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
 
 /**
- * Anda dentro de um menu já aberto do Claude: "subir" (seta para cima), "descer" (seta para baixo)
- * ou "escolher" (Enter). Só com o Claude na frente. O menu de esforço é circular (Baixo ... Máx, Ultracode).
+ * Anda dentro de um menu do Claude: "subir"/"descer" (seta) ou "escolher" (Enter), e "fechar" (Esc).
+ * Com escolher=true, a seta já vem com Enter (um toque muda o esforço um nível; o destaque começa no atual).
+ * Se o menu não estiver aberto (abrirAntes), abre pelo atalho do menu primeiro.
+ * O menu de esforço é circular: Baixo, Médio, Alto, Extra, Máx, Ultracode.
  */
-export async function navegarNoMenu(tipo) {
+export async function navegarNoMenu(tipo, { escolher = false, abrirAntes = null } = {}) {
   const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}", fechar: "{ESC}" };
   const MACK = { subir: 126, descer: 125, escolher: 36, fechar: 53 };
   if (!WINK[tipo]) return "invalido";
   if (!MAC && !WIN) return "sem-suporte";
+  const m = abrirAntes ? MENUS[abrirAntes] : null;
   const frente = await appNaFrente();
   if (frente === null) return "erro";
   if (WIN) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
+    const passos = [];
+    if (m) passos.push(`[System.Windows.Forms.SendKeys]::SendWait('${m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("")}${m.tecla}'); Start-Sleep -Milliseconds 350`);
+    passos.push(`[System.Windows.Forms.SendKeys]::SendWait('${WINK[tipo]}')`);
+    if (escolher) passos.push("Start-Sleep -Milliseconds 150; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')");
     const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait('${WINK[tipo]}'); 'ok'`);
+${passos.join("\n")}
+'ok'`);
     return r === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
-  const r = await osascript(`tell application "System Events" to key code ${MACK[tipo]}
+  const passos = [];
+  if (m) passos.push(`  keystroke "${m.tecla}" using {${m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ")}}\n  delay 0.35`);
+  passos.push(`  key code ${MACK[tipo]}`);
+  if (escolher) passos.push("  delay 0.15\n  key code 36");
+  const r = await osascript(`tell application "System Events"
+${passos.join("\n")}
+end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
@@ -195,20 +217,20 @@ $cond = New-Object System.Windows.Automation.AndCondition (
   (New-Object System.Windows.Automation.PropertyCondition ($A::NameProperty, 'Code')),
   (New-Object System.Windows.Automation.PropertyCondition ($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)))
 $sel = [System.Windows.Automation.SelectionItemPattern]::Pattern
-$el = $null; $h = 0; $ultimo = ''; $voltas = 0
+$ultimo = ''
 while ($true) {
   if (-not (Get-Process -Id ${pai} -ErrorAction SilentlyContinue)) { exit }
-  $s = '?'; $espera = 800
+  $s = '?'; $espera = 1500
   try {
     $p = Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
     if ($p) {
-      if ($p.MainWindowHandle -ne $h -or $voltas -ge 40) { $el = $null; $h = $p.MainWindowHandle; $voltas = 0 }
-      if (-not $el) { $el = $A::FromHandle($h).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) }
-      if ($el) { $s = if ($el.GetCurrentPattern($sel).Current.IsSelected) { 'code' } else { 'outra' } }
-      else { $espera = 3000 }
-    } else { $el = $null; $espera = 3000 }
-  } catch { $el = $null }
-  $voltas++
+      $todos = $A::FromHandle($p.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+      if ($todos.Count -gt 0) {
+        $s = 'outra'
+        foreach ($e in $todos) { if ($e.GetCurrentPattern($sel).Current.IsSelected) { $s = 'code' } }
+      } else { $espera = 3000 }
+    } else { $espera = 3000 }
+  } catch { }
   if ($s -ne $ultimo) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $ultimo = $s }
   Start-Sleep -Milliseconds $espera
 }`;

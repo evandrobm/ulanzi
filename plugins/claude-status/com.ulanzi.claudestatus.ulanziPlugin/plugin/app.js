@@ -5269,6 +5269,8 @@ var MENUS = {
   esforco: { mods: ["cmd", "shift"], tecla: "e", soCode: true },
   modo: { mods: ["cmd", "shift"], tecla: "m", soCode: true }
 };
+var numeroWin = (n) => `[U.W]::keybd_event(${48 + n}, ${n + 1}, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30; [U.W]::keybd_event(${48 + n}, ${n + 1}, 2, [UIntPtr]::Zero)`;
+var NUMERO_MAC = [29, 18, 19, 20, 21, 23, 22, 26, 28, 25];
 async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
   const m = MENUS[menu];
   const n = Number(opcao);
@@ -5279,38 +5281,54 @@ async function escolherNoMenu(menu, opcao, { jaAberto = false } = {}) {
   if (WIN) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
     const mod = m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("");
+    const passos2 = [];
+    if (!jaAberto) passos2.push(`[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')`);
+    if (n) passos2.push(`${jaAberto ? "" : "Start-Sleep -Milliseconds 350; "}${numeroWin(n)}`);
     const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-${jaAberto ? "[System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 200" : ""}
-[System.Windows.Forms.SendKeys]::SendWait('${mod}${m.tecla}')
-${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait('${n}')` : ""}
+${USER32}
+${passos2.join("\n")}
 'ok'`);
     return r2 === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
   const usando = m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ");
+  const passos = [];
+  if (!jaAberto) passos.push(`  keystroke "${m.tecla}" using {${usando}}`);
+  if (n) passos.push(`${jaAberto ? "" : "  delay 0.35\n"}  key code ${NUMERO_MAC[n]}`);
   const r = await osascript(`tell application "System Events"
-${jaAberto ? "  key code 53\n  delay 0.2\n" : ""}  keystroke "${m.tecla}" using {${usando}}${n ? `
-  delay 0.35
-  keystroke "${n}"` : ""}
+${passos.join("\n")}
 end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
-async function navegarNoMenu(tipo) {
+async function navegarNoMenu(tipo, { escolher = false, abrirAntes = null } = {}) {
   const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}", fechar: "{ESC}" };
   const MACK = { subir: 126, descer: 125, escolher: 36, fechar: 53 };
   if (!WINK[tipo]) return "invalido";
   if (!MAC && !WIN) return "sem-suporte";
+  const m = abrirAntes ? MENUS[abrirAntes] : null;
   const frente = await appNaFrente();
   if (frente === null) return "erro";
   if (WIN) {
     if (frente.toLowerCase() !== "claude") return "outro-app";
+    const passos2 = [];
+    if (m) passos2.push(`[System.Windows.Forms.SendKeys]::SendWait('${m.mods.map((x) => ({ cmd: "^", ctrl: "^", shift: "+", alt: "%" })[x]).join("")}${m.tecla}'); Start-Sleep -Milliseconds 350`);
+    passos2.push(`[System.Windows.Forms.SendKeys]::SendWait('${WINK[tipo]}')`);
+    if (escolher) passos2.push("Start-Sleep -Milliseconds 150; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')");
     const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.SendKeys]::SendWait('${WINK[tipo]}'); 'ok'`);
+${passos2.join("\n")}
+'ok'`);
     return r2 === "ok" ? "ok" : "erro";
   }
   if (frente !== "Claude") return "outro-app";
-  const r = await osascript(`tell application "System Events" to key code ${MACK[tipo]}
+  const passos = [];
+  if (m) passos.push(`  keystroke "${m.tecla}" using {${m.mods.map((x) => ({ cmd: "command down", ctrl: "control down", shift: "shift down", alt: "option down" })[x]).join(", ")}}
+  delay 0.35`);
+  passos.push(`  key code ${MACK[tipo]}`);
+  if (escolher) passos.push("  delay 0.15\n  key code 36");
+  const r = await osascript(`tell application "System Events"
+${passos.join("\n")}
+end tell
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
@@ -5320,20 +5338,20 @@ $cond = New-Object System.Windows.Automation.AndCondition (
   (New-Object System.Windows.Automation.PropertyCondition ($A::NameProperty, 'Code')),
   (New-Object System.Windows.Automation.PropertyCondition ($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)))
 $sel = [System.Windows.Automation.SelectionItemPattern]::Pattern
-$el = $null; $h = 0; $ultimo = ''; $voltas = 0
+$ultimo = ''
 while ($true) {
   if (-not (Get-Process -Id ${pai} -ErrorAction SilentlyContinue)) { exit }
-  $s = '?'; $espera = 800
+  $s = '?'; $espera = 1500
   try {
     $p = Get-Process claude -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
     if ($p) {
-      if ($p.MainWindowHandle -ne $h -or $voltas -ge 40) { $el = $null; $h = $p.MainWindowHandle; $voltas = 0 }
-      if (-not $el) { $el = $A::FromHandle($h).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) }
-      if ($el) { $s = if ($el.GetCurrentPattern($sel).Current.IsSelected) { 'code' } else { 'outra' } }
-      else { $espera = 3000 }
-    } else { $el = $null; $espera = 3000 }
-  } catch { $el = $null }
-  $voltas++
+      $todos = $A::FromHandle($p.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+      if ($todos.Count -gt 0) {
+        $s = 'outra'
+        foreach ($e in $todos) { if ($e.GetCurrentPattern($sel).Current.IsSelected) { $s = 'code' } }
+      } else { $espera = 3000 }
+    } else { $espera = 3000 }
+  } catch { }
   if ($s -ne $ultimo) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $ultimo = $s }
   Start-Sleep -Milliseconds $espera
 }`;
@@ -5444,6 +5462,7 @@ var janela = (j) => {
   return { pct: j.utilization, resets_at: isNaN(t) ? null : t };
 };
 var ultimo = null;
+var resumo = "";
 var ultimoResultado = () => ultimo;
 async function atualizarUso(dir) {
   ultimo = await consultar(dir).catch((e) => `erro: ${e.message}`);
@@ -5466,6 +5485,7 @@ async function consultar(dir) {
   const j = await r.json().catch(() => null);
   if (!j) return "resposta-invalida";
   const limites = { five_hour: janela(j.five_hour), seven_day: janela(j.seven_day), updated_at: Date.now(), fonte: "conta" };
+  resumo = `campos=${Object.keys(j).join(",")} 5h=${JSON.stringify(j.five_hour)} semana=${j.seven_day?.utilization}`;
   const arq = path2.join(dir, "limits.json");
   fs3.mkdirSync(dir, { recursive: true });
   fs3.writeFileSync(`${arq}.tmp`, JSON.stringify(limites));
@@ -5478,9 +5498,10 @@ function iniciarUsoConta(dir, ligado, log2 = () => {
   const ciclo = async () => {
     if (!ligado()) return;
     const r = await atualizarUso(dir);
-    if (r !== anterior) {
-      log2(`uso pela conta: ${r}`);
-      anterior = r;
+    const msg = `uso pela conta: ${r} ${resumo}`;
+    if (msg !== anterior) {
+      log2(msg);
+      anterior = msg;
     }
   };
   ciclo();
@@ -5688,7 +5709,8 @@ function svgDa(t) {
   if (t.tipo === "menu") return desenhoMenu(t);
   if (t.tipo === "contexto") {
     const c = dados.contexto;
-    return contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
+    const svg = contexto(c ? c.pct : null, c?.projeto || "contexto", c?.tokens || null);
+    return aba === "outra" ? apagada(svg, "s\xF3 Code") : svg;
   }
   return null;
 }
@@ -5787,7 +5809,9 @@ async function tocar(jsn) {
     if (abrindo.has(menu)) await abrindo.get(menu);
     const jaAberto = menuAberto.has(menu);
     if (!t.settings.navegar || t.settings.navegar === "escolher") menuAberto.delete(menu);
-    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
+    const um = t.settings.navegar === "subir" || t.settings.navegar === "descer";
+    if (um) menuAberto.delete(menu);
+    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar, { escolher: um, abrirAntes: jaAberto ? null : menu }) : await escolherNoMenu(menu, t.settings.opcao, { jaAberto: jaAberto && Number(t.settings.opcao) > 0 });
     registro(`toque ${menu} ${t.settings.navegar || t.settings.opcao} jaAberto=${jaAberto} -> ${r}`);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o n\xFAmero da op\xE7\xE3o desta tecla.");
@@ -6034,10 +6058,13 @@ $UD.onConnected(() => {
 conectar();
 setInterval(atualizar, 1e3);
 setInterval(conferirIntegracao, 60 * 1e3);
-iniciarUsoConta(caminhos().dir, usoPelaConta, log);
+iniciarUsoConta(caminhos().dir, usoPelaConta, (m) => {
+  log(m);
+  registro(m);
+});
 vigiarAba((a) => {
   if (a === aba) return;
   registro(`aba: ${a ?? "?"}`);
   aba = a;
-  for (const [ctx, t] of teclas) if (t.tipo === "menu") desenhar(ctx);
+  for (const [ctx, t] of teclas) if (t.tipo === "menu" || t.tipo === "contexto") desenhar(ctx);
 });
