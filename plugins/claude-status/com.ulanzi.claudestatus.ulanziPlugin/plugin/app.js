@@ -4975,16 +4975,16 @@ var GLIFO_MENU = {
 };
 function opcaoMenu(menu, n) {
   const g = GLIFO_MENU[menu] ? `<g transform="translate(8 4) scale(0.32)">${GLIFO_MENU[menu](COR.CINZA)}</g>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + g + texto(String(n), COR.CREME, { y: 90, tam: 76 }) + "</svg>";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + g + texto(String(n), COR.CREME, { y: 74, tam: 62 }) + "</svg>";
 }
 var NAV_MENU = {
-  subir: "M72 88 V34 M50 56 L72 34 L94 56",
-  descer: "M72 34 V88 M50 66 L72 88 L94 66",
-  escolher: "M100 34 V64 H46 M60 50 L46 64 L60 78"
+  subir: "M72 76 V28 M52 48 L72 28 L92 48",
+  descer: "M72 28 V76 M52 56 L72 76 L92 56",
+  escolher: "M100 28 V54 H46 M60 40 L46 54 L60 68"
 };
 function navMenu(menu, tipo) {
   const g = GLIFO_MENU[menu] || (() => "");
-  const corpo = tipo === "abrir" ? `<g transform="translate(14.4 0) scale(0.8)">${g(COR.CREME)}</g>` : `<g transform="translate(8 4) scale(0.32)">${g(COR.CINZA)}</g>` + linha(NAV_MENU[tipo] || "", COR.CREME, 10);
+  const corpo = tipo === "abrir" ? `<g transform="translate(14.4 -8) scale(0.8)">${g(COR.CREME)}</g>` : `<g transform="translate(8 4) scale(0.32)">${g(COR.CINZA)}</g>` + linha(NAV_MENU[tipo] || "", COR.CREME, 10);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + corpo + "</svg>";
 }
 

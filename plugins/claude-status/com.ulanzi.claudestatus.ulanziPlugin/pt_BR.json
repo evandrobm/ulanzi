@@ -50,6 +50,16 @@
     "UsageNoLogin": "Não achei o login do Claude Code neste computador. Rode claude no terminal e entre com a sua conta.",
     "UsageExpired": "Login expirado. Abra o Claude Code para entrar de novo.",
     "UsageNoNetwork": "Não consegui falar com a Anthropic.",
-    "UsageFailed": "Não consegui ler o uso"
+    "UsageFailed": "Não consegui ler o uso",
+    "MenuLabel": "Menu",
+    "MenuModel": "Modelo",
+    "MenuEffort": "Esforço",
+    "MenuMode": "Modo",
+    "MenuAction": "Ação",
+    "MenuOpen": "Só abrir",
+    "MenuUp": "Seta para cima",
+    "MenuDown": "Seta para baixo",
+    "MenuSelect": "Selecionar (Enter)",
+    "MenuHelp": "Um número escolhe essa opção no menu. O esforço não aceita número: use as setas e Selecionar. Esforço e Modo só funcionam na aba Code. O nome da tecla é o título dela no Studio."
   }
 }

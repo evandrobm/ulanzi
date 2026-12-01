@@ -136,12 +136,12 @@ def previa(caminho, saida, nome_pagina=None):
         if txt:
             from PIL import ImageFont
             try:
-                f = ImageFont.truetype("DejaVuSans-Bold.ttf", 24)
+                f = ImageFont.truetype("DejaVuSans.ttf", 30)
             except OSError:
                 f = ImageFont.load_default()
             linhas = txt.split("\n")
             for i, l in enumerate(linhas):
-                ly = y + t - 14 - (len(linhas) - i) * 28
+                ly = y + t - 14 - (len(linhas) - i) * 34
                 for dx, dy, cor in [(2, 2, "#000"), (0, 0, "#fff")]:
                     d.text((x + w / 2 + dx, ly + dy), l, font=f, fill=cor, anchor="ma")
     im.save(saida)

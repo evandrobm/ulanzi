@@ -50,6 +50,16 @@
     "UsageNoLogin": "No Claude Code login on this computer. Run claude in a terminal and sign in.",
     "UsageExpired": "Login expired. Open Claude Code to log in again.",
     "UsageNoNetwork": "Could not reach Anthropic.",
-    "UsageFailed": "Could not read usage"
+    "UsageFailed": "Could not read usage",
+    "MenuLabel": "Menu",
+    "MenuModel": "Model",
+    "MenuEffort": "Effort",
+    "MenuMode": "Mode",
+    "MenuAction": "Action",
+    "MenuOpen": "Just open",
+    "MenuUp": "Up arrow",
+    "MenuDown": "Down arrow",
+    "MenuSelect": "Select (Enter)",
+    "MenuHelp": "A number picks that option in the menu. Effort does not accept numbers: use the arrows and Select. Effort and Mode only work in the Code tab. The key title is the name shown on the key."
   }
 }

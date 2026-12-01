@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no">
+  <title>Menu</title>
+  <link rel="stylesheet" href="../../libs/css/uspi.css">
+  <style>
+    html, body { background: transparent; }
+    .ajuda { font-size: 11px; line-height: 1.4; opacity: .7; margin: 4px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="uspi-wrapper hidden">
+    <form id="property-inspector">
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>MenuLabel</div>
+        <select class="uspi-item-value select" name="menu">
+          <option value="modelo" data-localize>MenuModel</option>
+          <option value="esforco" data-localize>MenuEffort</option>
+          <option value="modo" data-localize>MenuMode</option>
+        </select>
+      </div>
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>MenuAction</div>
+        <select class="uspi-item-value select" name="acao">
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+          <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          <option value="abrir" data-localize>MenuOpen</option>
+          <option value="subir" data-localize>MenuUp</option>
+          <option value="descer" data-localize>MenuDown</option>
+          <option value="escolher" data-localize>MenuSelect</option>
+        </select>
+      </div>
+      <div class="uspi-item">
+        <div class="uspi-item-label empty"></div>
+        <p class="ajuda uspi-item-value" data-localize>MenuHelp</p>
+      </div>
+    </form>
+  </div>
+  <script src="../../libs/js/constants.js"></script>
+  <script src="../../libs/js/eventEmitter.js"></script>
+  <script src="../../libs/js/timers.js"></script>
+  <script src="../../libs/js/utils.js"></script>
+  <script src="../../libs/js/ulanziApi.js"></script>
+  <script src="./inspector.js"></script>
+</body>
+</html>

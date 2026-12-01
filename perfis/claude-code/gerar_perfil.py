@@ -36,7 +36,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 POP = {"Name": "POP", "UUID": "com.ulanzi.deck.popkey", "Version": "1.0"}
-PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.3"}
+PLUGIN = {"Name": "Claude Status", "UUID": "com.evandrobm.ulanzi.claudestatus", "Version": "0.3.4"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). Modificadores: "cmd" vira Cmd no Mac e Ctrl no Windows.
@@ -144,7 +144,7 @@ MENUS = {
     "esforco": {"nome": "Esforço", "atalho": (["cmd", "shift"], "e"),
                 "navegar": [("abrir", "Abrir"), ("subir", "Diminuir"), ("descer", "Aumentar"), ("escolher", "Selecionar")]},
     "modo": {"nome": "Modo", "atalho": (["cmd", "shift"], "m"),
-             "opcoes": ["Automático", "Manual", "Aceitar\nedições", "Planejamento"]},
+             "opcoes": ["Automático", "Manual", "Aceitar\nedições", "Planejar"]},
 }
 
 def pagina_menu(so, p, menu, tela_larga):

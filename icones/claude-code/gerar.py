@@ -200,14 +200,14 @@ def opcao(glifo, n):
     """Opção numerada de um menu do app (modelo, esforço, modo): só o número, que é o atalho do menu.
     O nome vai no título da tecla no Studio, para a pessoa poder trocar (ex.: versão nova do modelo)."""
     return tecla(f'<g transform="translate(8 4) scale(0.32)">{gl(glifo, CINZA)}</g>'
-                 + texto(str(n), CREME, y=90, tam=76))
+                 + texto(str(n), CREME, y=74, tam=62))
 
 
 # Navegação dentro de um menu do app (o de esforço não aceita número; as setas e o Enter funcionam).
 NAV_MENU = {
-    "subir": "M72 88 V34 M50 56 L72 34 L94 56",
-    "descer": "M72 34 V88 M50 66 L72 88 L94 66",
-    "escolher": "M100 34 V64 H46 M60 50 L46 64 L60 78",
+    "subir": "M72 76 V28 M52 48 L72 28 L92 48",
+    "descer": "M72 28 V76 M52 56 L72 76 L92 56",
+    "escolher": "M100 28 V54 H46 M60 40 L46 54 L60 68",
 }
 
 
@@ -215,7 +215,7 @@ def nav_menu(glifo, tipo):
     """Tecla de navegação no menu: glifo do menu no canto e a seta grande; o nome fica no título do Studio."""
     canto = f'<g transform="translate(8 4) scale(0.32)">{gl(glifo, CINZA)}</g>'
     if tipo == "abrir":
-        return tecla(f'<g transform="translate(14.4 0) scale(0.8)">{gl(glifo, CREME)}</g>')
+        return tecla(f'<g transform="translate(14.4 -8) scale(0.8)">{gl(glifo, CREME)}</g>')
     return tecla(canto + linha(NAV_MENU[tipo], CREME, 10))
 
 
