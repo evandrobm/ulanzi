@@ -278,6 +278,13 @@ ICONES = {
     "colar": ferramenta("colar", "colar"),
     "chat-lateral": ferramenta("chat_lateral", "lateral"),
     "nav-comandos": navegacao("seta_dir", "comandos"),
+    # Pasta de comandos: um conjunto de cartões empilhados, o da frente com "/".
+    "pasta-comandos": tecla(
+        '<rect x="44" y="20" width="64" height="58" rx="10" fill="none" stroke="#5C574F" stroke-width="5"/>'
+        '<rect x="38" y="28" width="64" height="58" rx="10" fill="#2E2B27" stroke="#8A8578" stroke-width="5"/>'
+        '<rect x="30" y="36" width="70" height="62" rx="11" fill="#1F1E1C" stroke="#D97757" stroke-width="6"/>'
+        + linha("M73 48 L57 86", CREME, 9)
+        + texto("comandos", CREME, y=126, tam=17), borda=TERRA),
     # desktop página 2
     "cmd-compact": comando("compactar", "compact"),
     "cmd-context": comando("contexto", "context"),

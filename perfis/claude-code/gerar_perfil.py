@@ -113,10 +113,11 @@ def voltar(id_):
             "LinkedTitle": True, "Name": "Voltar", "State": 0, "ViewParam": view("nav-voltar")}
 
 def pagina_comandos(so, p, tela_larga):
-    """Pasta Comandos do D200H: Voltar no canto, um comando por tecla, Uso e Contexto embaixo para consulta."""
+    """Pasta Comandos do D200H: um comando por tecla nas duas linhas de cima; embaixo Voltar
+    (última tecla da esquerda, pedido do Evandro), Uso e Contexto para consulta."""
     k = lambda pos: uid(p, "pasta", pos)
-    posicoes = ["1_0", "2_0", "3_0", "4_0", "0_1", "1_1", "2_1", "3_1"]
-    teclas = {"0_0": voltar(k("0_0"))}
+    posicoes = ["0_0", "1_0", "2_0", "3_0", "4_0", "0_1", "1_1", "2_1"]
+    teclas = {"0_2": voltar(k("0_2"))}
     for pos, (txt, ic) in zip(posicoes, RADIAL):
         nome = txt if txt.startswith("/") else "Commit"
         teclas[pos] = texto(k(pos), nome, txt, True, ic, "")
@@ -143,7 +144,7 @@ def pagina_d200h(so):
         "2_1": hotkey(k("2_1"), "Code", hk(["cmd"], "3"), "modo-code"),
         "3_1": hotkey(k("3_1"), "Modo", hk(["cmd", "shift"], "m"), "modo"),
         "4_1": hotkey(k("4_1"), "Modelo", hk(["cmd", "shift"], "i"), "modelo"),
-        "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "nav-comandos") if MODO_COMANDOS == "pasta"
+        "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "pasta-comandos") if MODO_COMANDOS == "pasta"
                 else plugin(k("0_2"), "comandos", "Comandos", "radial-compact") if MODO_COMANDOS == "dial"
                 else comandos(k("0_2"), p)),
         "1_2": plugin(k("1_2"), "uso", "Uso do plano", "uso-5h"),
