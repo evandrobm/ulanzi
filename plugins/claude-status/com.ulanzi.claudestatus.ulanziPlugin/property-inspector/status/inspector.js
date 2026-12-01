@@ -3,7 +3,8 @@ let SETTINGS = { app: "auto" };
 let form = null;
 
 const $ = (id) => document.getElementById(id);
-const t = (k) => ($UD.t ? $UD.t(k) : k);
+// Textos do <idioma>.json que a SDK já carregou para a tela (localizeUI).
+const t = (k) => ($UD.localization && $UD.localization[k]) || k;
 
 $UD.connect("com.evandrobm.ulanzi.claudestatus.status");
 

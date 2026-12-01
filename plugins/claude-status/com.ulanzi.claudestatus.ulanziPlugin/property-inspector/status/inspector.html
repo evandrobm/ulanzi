@@ -14,8 +14,8 @@
     .ajuda { font-size: 11px; line-height: 1.4; opacity: .7; margin: 4px 0 0; }
     .retorno { font-size: 11px; line-height: 1.4; margin: 6px 0 0; word-break: break-word; }
     .retorno.erro { color: #E8836B; }
-    .opcao { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.4; cursor: pointer; }
-    .opcao input { margin-top: 2px; }
+    .opcao { font-size: 12px; line-height: 1.4; }
+    .opcao label { cursor: pointer; display: inline-block; min-height: 18px; }
   </style>
 </head>
 <body>
@@ -51,7 +51,7 @@
     <div class="uspi-item">
       <div class="uspi-item-label" data-localize>Usage</div>
       <div class="uspi-item-value no-label">
-        <label class="opcao"><input type="checkbox" id="usoConta"> <span data-localize>UsageFromAccount</span></label>
+        <div class="opcao"><input type="checkbox" id="usoConta"><label for="usoConta" data-localize>UsageFromAccount</label></div>
         <p class="ajuda" data-localize>UsageFromAccountHelp</p>
         <p class="retorno" id="retornoUso"></p>
       </div>

@@ -35,7 +35,7 @@
     "UsageFromAccount": "Show plan usage in the desktop app",
     "UsageFromAccountHelp": "The desktop app does not run the status line. With this on, the plugin uses the Claude Code login already saved on this computer to ask Anthropic for your usage every 3 minutes. The token never leaves your computer except to Anthropic.",
     "UsageOk": "Usage loaded.",
-    "UsageNoLogin": "No Claude Code login found on this computer.",
+    "UsageNoLogin": "No Claude Code login on this computer. Run claude in a terminal and sign in.",
     "UsageExpired": "Login expired. Open Claude Code to log in again.",
     "UsageNoNetwork": "Could not reach Anthropic.",
     "UsageFailed": "Could not read usage"
