@@ -131,12 +131,12 @@ def pagina_comandos(so, p, tela_larga):
 # Linha do meio, teclas 0_1 a 2_1. Eram Chat/Cowork/Code com Cmd/Ctrl+1/2/3, mas esses atalhos
 # só trocam o item fixado, no Mac e no Windows (teste do Evandro em 01/12/2026). Opções com atalhos
 # da documentação da aba Code (code.claude.com/docs/en/desktop):
-LINHA_DO_MEIO = "esforco-chat-terminal"
+LINHA_DO_MEIO = "esforco-sessoes"  # escolha do Evandro em 01/12/2026
 OPCOES_MEIO = {
     "esforco-chat-terminal": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Chat lateral", ["cmd"], ";", "chat-lateral"),
                               ("Terminal", ["ctrl"], "`", "terminal")],
-    "esforco-sessoes": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Sessão anterior", ["cmd", "shift"], "[", "nav-sessao-inicio"),
-                        ("Próxima sessão", ["cmd", "shift"], "]", "nav-sessao")],
+    "esforco-sessoes": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Sessão anterior", ["cmd", "shift"], "[", "sessao-anterior"),
+                        ("Próxima sessão", ["cmd", "shift"], "]", "sessao-proxima")],
     "diff-terminal-chat": [("Diff", ["cmd", "shift"], "d", "diff"), ("Terminal", ["ctrl"], "`", "terminal"),
                            ("Chat lateral", ["cmd"], ";", "chat-lateral")],
 }

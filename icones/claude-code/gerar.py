@@ -74,6 +74,11 @@ G["colar"] = lambda c: (f'<rect x="44" y="38" width="56" height="58" rx="7" fill
                         + linha("M58 66 H86 M58 80 H78", c, 6))
 G["seta_dir"] = lambda c: linha("M60 36 L84 60 L60 84", c, 10)
 G["seta_esq"] = lambda c: linha("M84 36 L60 60 L84 84", c, 10)
+# sessão anterior / próxima: janela de sessão com divisa apontando o lado
+G["sessao_ant"] = lambda c: (f'<rect x="50" y="34" width="56" height="52" rx="9" fill="none" stroke="{c}" stroke-width="8"/>'
+                             + linha("M42 46 L28 60 L42 74", TERRA, 9))
+G["sessao_prox"] = lambda c: (f'<rect x="38" y="34" width="56" height="52" rx="9" fill="none" stroke="{c}" stroke-width="8"/>'
+                              + linha("M102 46 L116 60 L102 74", TERRA, 9))
 G["seta_esq2"] = lambda c: linha("M72 36 L48 60 L72 84 M98 36 L74 60 L98 84", c, 10)
 G["compactar"] = lambda c: linha("M44 34 L72 52 L100 34 M44 92 L72 74 L100 92", c)
 G["contexto"] = lambda c: (f'<circle cx="72" cy="62" r="30" fill="none" stroke="{c}" stroke-width="7"/>'
@@ -298,6 +303,8 @@ ICONES = {
     "cmd-init": comando("init", "init"),
     "atalhos": ferramenta("teclado", "atalhos"),
     "nav-sessao": navegacao("seta_esq", "sessão"),
+    "sessao-anterior": ferramenta("sessao_ant", "anterior"),
+    "sessao-proxima": ferramenta("sessao_prox", "próxima"),
     "nav-prompts": navegacao("seta_dir", "prompts"),
     # desktop página 3
     "p-explicar": prompt("p_explicar", "explicar"),
