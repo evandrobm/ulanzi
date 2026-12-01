@@ -4922,9 +4922,9 @@ function tempoAte(ms, agora = Date.now()) {
   if (h > 0) return `${h}h${String(m).padStart(2, "0")}`;
   return `${m}min`;
 }
-function uso(janela2, pct, reseta) {
+function uso(janela2, pct, reseta, motivo = "sem dados") {
   if (pct === null || pct === void 0) {
-    return tecla(texto(janela2, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto("--", COR.CINZA, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + texto("sem dados", COR.CINZA, { y: 128, tam: 15, peso: 500 }));
+    return tecla(texto(janela2, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" }) + texto("--", COR.CINZA, { y: 78, tam: 40 }) + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>` + texto(motivo || "sem dados", motivo && motivo !== "sem dados" && motivo !== "buscando" ? COR.TERRA : COR.CINZA, { y: 128, tam: 15, peso: 500 }));
   }
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   const cor = p >= 80 ? COR.TIJOLO : COR.TERRA;
@@ -5072,24 +5072,71 @@ function ler(dir, agora = Date.now()) {
 // src/sistema.js
 import { execFile } from "node:child_process";
 var MAC = process.platform === "darwin";
+var WIN = process.platform === "win32";
 function osascript(script) {
   return new Promise((ok) => {
     execFile("osascript", ["-e", script], { timeout: 5e3 }, (err, stdout) => ok(err ? null : String(stdout).trim()));
   });
 }
+function powershell(script) {
+  return new Promise((ok) => {
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+      { timeout: 8e3, windowsHide: true },
+      (err, stdout) => ok(err ? null : String(stdout).trim())
+    );
+  });
+}
 var APPS_CLAUDE = ["Claude", "Warp", "stable", "Terminal", "iTerm2", "Code", "Visual Studio Code"];
+var APPS_CLAUDE_WIN = ["claude", "warp", "windowsterminal", "code", "powershell", "pwsh", "cmd"];
+var PROCESSOS_WIN = { Claude: ["claude"], Warp: ["warp"], Terminal: ["WindowsTerminal", "pwsh", "powershell"] };
+var USER32 = `Add-Type -Namespace U -Name W -MemberDefinition '
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int c);
+[DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr h);
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);
+[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e);'`;
+var nomesPs = (lista) => lista.map((n) => `'${n.replace(/'/g, "")}'`).join(",");
+async function ativarWindows(nome) {
+  const procs = PROCESSOS_WIN[nome] || [nome];
+  const r = await powershell(`${USER32}
+$p = Get-Process -Name ${nomesPs(procs)} -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+if (-not $p) { 'nao'; exit }
+$h = $p.MainWindowHandle
+if ([U.W]::IsIconic($h)) { [U.W]::ShowWindowAsync($h, 9) | Out-Null }
+[U.W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [U.W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+if ([U.W]::SetForegroundWindow($h)) { 'ok' } else { 'nao' }`);
+  return r === "ok";
+}
 async function ativarApp(nome) {
-  if (!MAC || !nome) return false;
+  if (!nome) return false;
+  if (WIN) return ativarWindows(nome);
+  if (!MAC) return false;
   return new Promise((ok) => execFile("open", ["-a", nome], { timeout: 5e3 }, (err) => ok(!err)));
 }
 async function appNaFrente() {
-  if (!MAC) return null;
-  return osascript('tell application "System Events" to get name of first application process whose frontmost is true');
+  if (MAC) return osascript('tell application "System Events" to get name of first application process whose frontmost is true');
+  if (WIN) {
+    return powershell(`${USER32}
+$id = 0; [U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(), [ref]$id) | Out-Null
+(Get-Process -Id $id).ProcessName`);
+  }
+  return null;
 }
 async function digitarComando(comando) {
-  if (!MAC) return "sem-suporte";
+  if (!MAC && !WIN) return "sem-suporte";
   const frente = await appNaFrente();
   if (frente === null) return "erro";
+  if (WIN) {
+    if (!APPS_CLAUDE_WIN.includes(frente.toLowerCase())) return "outro-app";
+    const txt2 = comando.replace(/[+^%~(){}[\]]/g, (c) => `{${c}}`).replace(/'/g, "''");
+    const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.SendKeys]::SendWait('${txt2}'); Start-Sleep -Milliseconds 350
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); 'ok'`);
+    return r2 === "ok" ? "ok" : "erro";
+  }
   if (!APPS_CLAUDE.includes(frente)) return "outro-app";
   const txt = comando.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const r = await osascript(`tell application "System Events"
@@ -5143,7 +5190,13 @@ var janela = (j) => {
   const t = j.resets_at ? Date.parse(j.resets_at) : NaN;
   return { pct: j.utilization, resets_at: isNaN(t) ? null : t };
 };
+var ultimo = null;
+var ultimoResultado = () => ultimo;
 async function atualizarUso(dir) {
+  ultimo = await consultar(dir).catch((e) => `erro: ${e.message}`);
+  return ultimo;
+}
+async function consultar(dir) {
   const token = await lerToken();
   if (!token) return "sem-login";
   let r;
@@ -5168,13 +5221,13 @@ async function atualizarUso(dir) {
 }
 function iniciarUsoConta(dir, ligado, log2 = () => {
 }) {
-  let ultimo = "";
+  let anterior = "";
   const ciclo = async () => {
     if (!ligado()) return;
-    const r = await atualizarUso(dir).catch((e) => `erro: ${e.message}`);
-    if (r !== ultimo) {
+    const r = await atualizarUso(dir);
+    if (r !== anterior) {
       log2(`uso pela conta: ${r}`);
-      ultimo = r;
+      anterior = r;
     }
   };
   ciclo();
@@ -5336,6 +5389,18 @@ function log(msg) {
   } catch {
   }
 }
+var MOTIVO_USO = { "sem-login": "sem login", "login-expirado": "login vencido", "sem-rede": "sem internet" };
+function resultadoUso() {
+  const lim = (estado || ler(caminhos().dir)).limites;
+  if (lim.updated_at && Date.now() - lim.updated_at < 10 * 60 * 1e3) return "ok";
+  return ultimoResultado();
+}
+function motivoSemUso() {
+  if (!usoPelaConta()) return "sem dados";
+  const r = resultadoUso();
+  if (r === null) return "buscando";
+  return MOTIVO_USO[r] || (r === "ok" ? "sem dados" : "erro");
+}
 function svgDa(t) {
   const dados = estado || ler(caminhos().dir);
   if (t.tipo === "status") {
@@ -5347,7 +5412,7 @@ function svgDa(t) {
   if (t.tipo === "uso") {
     const semana = t.settings.janela === "semana";
     const j = semana ? dados.limites.semana : dados.limites.cinco;
-    return uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : tempoAte(j?.resets_at));
+    return uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : tempoAte(j?.resets_at), j ? "" : motivoSemUso());
   }
   if (t.tipo === "contexto") {
     const c = dados.contexto;
@@ -5383,8 +5448,21 @@ function conferirIntegracao() {
       integracao = verificar();
       log("integra\xE7\xE3o reinstalada com o Node atual do Studio");
     }
+    if (integracao.hooks > 0) atualizarScripts();
   } catch (e) {
     integracao = { instalado: false, erro: e.message };
+  }
+}
+function atualizarScripts() {
+  for (const f of ["ulanzi-hook.mjs", "ulanzi-statusline.mjs"]) {
+    const novo = path4.join(PASTA_HOOKS, f), atual = path4.join(caminhos().bin, f);
+    try {
+      if (fs5.readFileSync(novo, "utf8") !== fs5.readFileSync(atual, "utf8")) {
+        fs5.copyFileSync(novo, atual);
+        log(`${f} atualizado`);
+      }
+    } catch {
+    }
   }
 }
 var ultimoToque = /* @__PURE__ */ new Map();
@@ -5403,7 +5481,10 @@ async function tocar(jsn) {
     if (t.settings.app === "nenhum") return;
     const escolhido = t.settings.app && t.settings.app !== "auto" ? t.settings.app : estado?.status.app || "Claude";
     const ok = await ativarApp(escolhido);
-    if (!ok) $UD.showAlert(ctx);
+    if (!ok) {
+      $UD.showAlert(ctx);
+      $UD.toast(`N\xE3o achei a janela do ${escolhido}.`);
+    }
     return;
   }
   if (t.tipo === "uso") {
@@ -5418,7 +5499,7 @@ async function tocar(jsn) {
     else if (r === "sem-suporte") $UD.toast("Compactar pela tecla ainda n\xE3o funciona neste sistema.");
     else if (r === "erro") {
       $UD.showAlert(ctx);
-      $UD.toast("N\xE3o consegui digitar. D\xEA ao Ulanzi Studio acesso em Privacidade e Seguran\xE7a > Acessibilidade.");
+      $UD.toast(process.platform === "darwin" ? "N\xE3o consegui digitar. D\xEA ao Ulanzi Studio acesso em Privacidade e Seguran\xE7a > Acessibilidade." : "N\xE3o consegui digitar o comando.");
     }
   }
 }
@@ -5472,13 +5553,13 @@ $UD.onSendToPlugin((jsn) => {
   const pedido = jsn.payload || jsn.param || {};
   const ctx = jsn.context;
   const responder = (extra = {}) => $UD.sendToPropertyInspector({ tipo: "integracao", ...verificarSeguro(), ...extra }, ctx);
-  if (pedido.acao === "verificar") return responder({ uso_pela_conta: usoPelaConta() });
+  if (pedido.acao === "verificar") return responder({ uso_pela_conta: usoPelaConta(), uso_resultado: usoPelaConta() ? resultadoUso() : null });
   if (pedido.acao === "uso-conta") {
     gravarConfig({ uso_pela_conta: !!pedido.ligado });
     if (!pedido.ligado) return responder({ uso_pela_conta: false });
-    atualizarUso(caminhos().dir).then((r) => {
+    atualizarUso(caminhos().dir).then(() => {
       atualizar();
-      responder({ uso_pela_conta: true, uso_resultado: r });
+      responder({ uso_pela_conta: true, uso_resultado: resultadoUso() });
     }).catch((e) => responder({ uso_pela_conta: true, uso_resultado: e.message }));
     return;
   }

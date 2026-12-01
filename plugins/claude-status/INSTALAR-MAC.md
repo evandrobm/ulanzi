@@ -115,6 +115,8 @@ O D100H segue a tabela do [plano do perfil](../../perfis/claude-code/README.md#d
 | A tecla fica em "conectar" mesmo depois do botão | Abra uma sessão nova do Claude Code e mande um pedido. Confira se `~/.claude/ulanzi/sessions/` ganhou um arquivo. |
 | O botão Conectar dá erro de `settings.json` | O arquivo tem algum erro de JSON. Nada foi alterado. Me mande o erro. |
 | Uso fica em "sem dados" | Na configuração da tecla Status, veja a mensagem embaixo de **Mostrar o uso do plano no app desktop** (vem ligado). "Sem login" quer dizer que o plugin não achou o login do Claude Code: abra o Claude Code no terminal uma vez e faça login. No terminal, a status line também grava o uso. |
+| Uso mostra "sem login" ou "login vencido" | O plugin não achou um login válido. Ele também lê o uso pela própria sessão do app desktop quando o app passa o login para ela; mande uma mensagem numa sessão da aba Code e espere alguns segundos. |
+| Status e Contexto não mudam nas conversas do chat ou do Cowork | É esperado: só sessões do Claude Code (aba Code do app ou terminal) avisam o plugin. Conversas do chat e do Cowork não rodam os hooks. |
 | Contexto fica em "--" no app desktop | Clique em **Reinstalar conexão** na tecla Status (o hook novo guarda o arquivo da conversa) e mande uma mensagem numa sessão nova. |
 | Quero tirar tudo | Botão **Desconectar** na configuração da Status. Depois apague a pasta do plugin em `Plugins/`. |
 

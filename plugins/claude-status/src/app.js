@@ -10,7 +10,7 @@ import UlanziApi from "./sdk/libs/ulanziApi.js";
 import * as desenho from "./render.js";
 import { ler } from "./estado.js";
 import { ativarApp, digitarComando } from "./sistema.js";
-import { atualizarUso, iniciarUsoConta } from "./uso-conta.js";
+import { atualizarUso, iniciarUsoConta, ultimoResultado } from "./uso-conta.js";
 import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
 
 const UUID = "com.evandrobm.ulanzi.claudestatus";
@@ -45,6 +45,21 @@ function log(msg) {
 
 // ---------- desenho ----------
 
+// Texto curto na tecla Uso quando não há número, para saber o que fazer.
+const MOTIVO_USO = { "sem-login": "sem login", "login-expirado": "login vencido", "sem-rede": "sem internet" };
+// "ok" se algum caminho (plugin ou hook da sessão) gravou o uso há pouco; senão, o motivo da última falha do plugin.
+function resultadoUso() {
+  const lim = (estado || ler(caminhos().dir)).limites;
+  if (lim.updated_at && Date.now() - lim.updated_at < 10 * 60 * 1000) return "ok";
+  return ultimoResultado();
+}
+function motivoSemUso() {
+  if (!usoPelaConta()) return "sem dados";
+  const r = resultadoUso();
+  if (r === null) return "buscando";
+  return MOTIVO_USO[r] || (r === "ok" ? "sem dados" : "erro");
+}
+
 function svgDa(t) {
   const dados = estado || ler(caminhos().dir);
   if (t.tipo === "status") {
@@ -56,7 +71,7 @@ function svgDa(t) {
   if (t.tipo === "uso") {
     const semana = t.settings.janela === "semana";
     const j = semana ? dados.limites.semana : dados.limites.cinco;
-    return desenho.uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : desenho.tempoAte(j?.resets_at));
+    return desenho.uso(semana ? "semana" : "5h", j ? j.pct : null, j?.zerou ? "zerou" : desenho.tempoAte(j?.resets_at), j ? "" : motivoSemUso());
   }
   if (t.tipo === "contexto") {
     const c = dados.contexto;
@@ -95,8 +110,22 @@ function conferirIntegracao() {
       integracao = verificar();
       log("integração reinstalada com o Node atual do Studio");
     }
+    // Plugin atualizado: troca os scripts copiados por versões novas, sem mexer no settings.json.
+    if (integracao.hooks > 0) atualizarScripts();
   } catch (e) {
     integracao = { instalado: false, erro: e.message };
+  }
+}
+
+function atualizarScripts() {
+  for (const f of ["ulanzi-hook.mjs", "ulanzi-statusline.mjs"]) {
+    const novo = path.join(PASTA_HOOKS, f), atual = path.join(caminhos().bin, f);
+    try {
+      if (fs.readFileSync(novo, "utf8") !== fs.readFileSync(atual, "utf8")) {
+        fs.copyFileSync(novo, atual);
+        log(`${f} atualizado`);
+      }
+    } catch {}
   }
 }
 
@@ -122,7 +151,7 @@ async function tocar(jsn) {
     if (t.settings.app === "nenhum") return;
     const escolhido = t.settings.app && t.settings.app !== "auto" ? t.settings.app : estado?.status.app || "Claude";
     const ok = await ativarApp(escolhido);
-    if (!ok) $UD.showAlert(ctx);
+    if (!ok) { $UD.showAlert(ctx); $UD.toast(`Não achei a janela do ${escolhido}.`); }
     return;
   }
 
@@ -139,7 +168,9 @@ async function tocar(jsn) {
     else if (r === "sem-suporte") $UD.toast("Compactar pela tecla ainda não funciona neste sistema.");
     else if (r === "erro") {
       $UD.showAlert(ctx);
-      $UD.toast("Não consegui digitar. Dê ao Ulanzi Studio acesso em Privacidade e Segurança > Acessibilidade.");
+      $UD.toast(process.platform === "darwin"
+        ? "Não consegui digitar. Dê ao Ulanzi Studio acesso em Privacidade e Segurança > Acessibilidade."
+        : "Não consegui digitar o comando.");
     }
   }
 }
@@ -198,12 +229,12 @@ $UD.onSendToPlugin((jsn) => {
   const pedido = jsn.payload || jsn.param || {};
   const ctx = jsn.context;
   const responder = (extra = {}) => $UD.sendToPropertyInspector({ tipo: "integracao", ...verificarSeguro(), ...extra }, ctx);
-  if (pedido.acao === "verificar") return responder({ uso_pela_conta: usoPelaConta() });
+  if (pedido.acao === "verificar") return responder({ uso_pela_conta: usoPelaConta(), uso_resultado: usoPelaConta() ? resultadoUso() : null });
   if (pedido.acao === "uso-conta") {
     gravarConfig({ uso_pela_conta: !!pedido.ligado });
     if (!pedido.ligado) return responder({ uso_pela_conta: false });
     atualizarUso(caminhos().dir)
-      .then((r) => { atualizar(); responder({ uso_pela_conta: true, uso_resultado: r }); })
+      .then(() => { atualizar(); responder({ uso_pela_conta: true, uso_resultado: resultadoUso() }); })
       .catch((e) => responder({ uso_pela_conta: true, uso_resultado: e.message }));
     return;
   }

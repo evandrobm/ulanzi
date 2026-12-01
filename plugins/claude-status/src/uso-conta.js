@@ -39,8 +39,17 @@ const janela = (j) => {
   return { pct: j.utilization, resets_at: isNaN(t) ? null : t };
 };
 
+let ultimo = null;
+/** Resultado da última consulta ("ok", "sem-login", "login-expirado", "sem-rede"...), ou null se ainda não rodou. */
+export const ultimoResultado = () => ultimo;
+
 /** Consulta o uso e grava em limits.json no mesmo formato da status line. Devolve "ok" ou o motivo da falha. */
 export async function atualizarUso(dir) {
+  ultimo = await consultar(dir).catch((e) => `erro: ${e.message}`);
+  return ultimo;
+}
+
+async function consultar(dir) {
   const token = await lerToken();
   if (!token) return "sem-login";
   let r;
@@ -64,11 +73,11 @@ export async function atualizarUso(dir) {
 
 /** Liga a consulta periódica. `ligado()` é lido a cada ciclo, então dá para ligar e desligar sem reiniciar. */
 export function iniciarUsoConta(dir, ligado, log = () => {}) {
-  let ultimo = "";
+  let anterior = "";
   const ciclo = async () => {
     if (!ligado()) return;
-    const r = await atualizarUso(dir).catch((e) => `erro: ${e.message}`);
-    if (r !== ultimo) { log(`uso pela conta: ${r}`); ultimo = r; }
+    const r = await atualizarUso(dir);
+    if (r !== anterior) { log(`uso pela conta: ${r}`); anterior = r; }
   };
   ciclo();
   return setInterval(ciclo, INTERVALO);

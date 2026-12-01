@@ -108,12 +108,12 @@ export function tempoAte(ms, agora = Date.now()) {
  * @param {number|null} pct porcentagem usada (null = sem dados)
  * @param {string} reseta texto do tempo até zerar
  */
-export function uso(janela, pct, reseta) {
+export function uso(janela, pct, reseta, motivo = "sem dados") {
   if (pct === null || pct === undefined) {
     return tecla(texto(janela, COR.CINZA, { y: 34, tam: 17, x: 20, anchor: "start" })
       + texto("--", COR.CINZA, { y: 78, tam: 40 })
       + `<rect x="20" y="90" width="104" height="10" rx="5" fill="${COR.TRILHO}"/>`
-      + texto("sem dados", COR.CINZA, { y: 128, tam: 15, peso: 500 }));
+      + texto(motivo || "sem dados", motivo && motivo !== "sem dados" && motivo !== "buscando" ? COR.TERRA : COR.CINZA, { y: 128, tam: 15, peso: 500 }));
   }
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   const cor = p >= 80 ? COR.TIJOLO : COR.TERRA;

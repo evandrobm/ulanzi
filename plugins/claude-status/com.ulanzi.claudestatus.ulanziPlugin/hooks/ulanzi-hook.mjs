@@ -2,6 +2,7 @@
 // Hook do Claude Code para o plugin claude-status do Ulanzi Deck.
 // Recebe o evento no stdin e grava o estado da sessão em ~/.claude/ulanzi/sessions/<id>.json.
 // Nunca imprime nada e sempre sai com código 0, para não atrapalhar o Claude Code.
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -58,7 +59,51 @@ function estadoDoEvento(e) {
   }
 }
 
+// ---------- uso do plano pelo login da própria sessão ----------
+// O app desktop passa o login para o Claude Code por variável de ambiente, e o hook herda.
+// Quando existe, um processo separado consulta o uso na Anthropic (no máximo a cada 3 min)
+// e grava limits.json. O token fica só na memória: não é gravado em lugar nenhum.
+const INTERVALO_USO = 3 * 60 * 1000;
+const tokenDoAmbiente = () => process.env.CLAUDE_CODE_OAUTH_TOKEN || "";
+
+function talvezConsultarUso() {
+  if (!tokenDoAmbiente()) return;
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8")); } catch {}
+  if (cfg.uso_pela_conta === false) return;
+  const marca = path.join(DIR, "uso-hook.json");
+  try { if (Date.now() - JSON.parse(fs.readFileSync(marca, "utf8")).em < INTERVALO_USO) return; } catch {}
+  gravar(marca, { em: Date.now() });
+  try {
+    spawn(process.execPath, [process.argv[1], "--uso"], { detached: true, stdio: "ignore", windowsHide: true, env: process.env }).unref();
+  } catch {}
+}
+
+const janela = (j) => {
+  if (!j || typeof j.utilization !== "number") return null;
+  const t = j.resets_at ? Date.parse(j.resets_at) : NaN;
+  return { pct: j.utilization, resets_at: isNaN(t) ? null : t };
+};
+
+async function consultarUso() {
+  const r = await fetch("https://api.anthropic.com/api/oauth/usage", {
+    headers: { Authorization: `Bearer ${tokenDoAmbiente()}`, "anthropic-beta": "oauth-2025-04-20" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) { gravar(path.join(DIR, "uso-hook.json"), { em: Date.now(), resultado: `http-${r.status}` }); return; }
+  const j = await r.json();
+  gravar(path.join(DIR, "limits.json"), { five_hour: janela(j.five_hour), seven_day: janela(j.seven_day), updated_at: Date.now(), fonte: "sessao" });
+  gravar(path.join(DIR, "uso-hook.json"), { em: Date.now(), resultado: "ok" });
+}
+
+// Para diagnóstico: só os NOMES das variáveis do Claude que a sessão recebeu, nunca os valores.
+function gravarDiagnostico() {
+  const nomes = Object.keys(process.env).filter((n) => /^(CLAUDE|ANTHROPIC)/.test(n)).sort();
+  try { gravar(path.join(DIR, "diagnostico.json"), { variaveis: nomes, plataforma: process.platform, em: Date.now() }); } catch {}
+}
+
 async function main() {
+  if (process.argv.includes("--uso")) return consultarUso();
   const bruto = await lerStdin();
   let e;
   try { e = JSON.parse(bruto); } catch { return; }
@@ -72,6 +117,9 @@ async function main() {
     }
     return;
   }
+
+  if (e.hook_event_name === "SessionStart") gravarDiagnostico();
+  if (e.hook_event_name === "UserPromptSubmit" || e.hook_event_name === "Stop" || e.hook_event_name === "SessionStart") talvezConsultarUso();
 
   const estado = estadoDoEvento(e);
   if (!estado) return;
