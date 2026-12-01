@@ -194,3 +194,18 @@ export function opcaoMenu(menu, n) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">`
     + `<rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + g + texto(String(n), COR.CREME, { y: 90, tam: 76 }) + "</svg>";
 }
+
+// Navegação dentro de um menu (igual a nav_menu() em gerar.py).
+const NAV_MENU = {
+  subir: "M72 88 V34 M50 56 L72 34 L94 56",
+  descer: "M72 34 V88 M50 66 L72 88 L94 66",
+  escolher: "M100 34 V64 H46 M60 50 L46 64 L60 78",
+};
+export function navMenu(menu, tipo) {
+  const g = GLIFO_MENU[menu] || (() => "");
+  const corpo = tipo === "abrir"
+    ? `<g transform="translate(14.4 0) scale(0.8)">${g(COR.CREME)}</g>`
+    : `<g transform="translate(8 4) scale(0.32)">${g(COR.CINZA)}</g>` + linha(NAV_MENU[tipo] || "", COR.CREME, 10);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">`
+    + `<rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + corpo + "</svg>";
+}

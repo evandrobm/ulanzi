@@ -301,7 +301,7 @@ test("Esforço e Modo ficam apagados fora da aba Code e não apertam nada", asyn
   const esforco = { uuid: `${UUID}.menu`, key: "0_1", actionid: "id-esf" };
   const modelo = { uuid: `${UUID}.menu`, key: "0_0", actionid: "id-mod" };
   const de = (id) => (m) => m.cmd === "state" && m.param?.statelist?.[0]?.actionid === id;
-  enviar({ cmd: "add", ...esforco, param: { menu: "esforco", opcao: 3 } });
+  enviar({ cmd: "add", ...esforco, param: { menu: "esforco", navegar: "descer" } });
   enviar({ cmd: "add", ...modelo, param: { menu: "modelo", opcao: 1 } });
   const doModelo = svgDe(await esperar(de("id-mod")));
   assert.match(doModelo, />1</);

@@ -4977,6 +4977,16 @@ function opcaoMenu(menu, n) {
   const g = GLIFO_MENU[menu] ? `<g transform="translate(8 4) scale(0.32)">${GLIFO_MENU[menu](COR.CINZA)}</g>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + g + texto(String(n), COR.CREME, { y: 90, tam: 76 }) + "</svg>";
 }
+var NAV_MENU = {
+  subir: "M72 88 V34 M50 56 L72 34 L94 56",
+  descer: "M72 34 V88 M50 66 L72 88 L94 66",
+  escolher: "M100 34 V64 H46 M60 50 L46 64 L60 78"
+};
+function navMenu(menu, tipo) {
+  const g = GLIFO_MENU[menu] || (() => "");
+  const corpo = tipo === "abrir" ? `<g transform="translate(14.4 0) scale(0.8)">${g(COR.CREME)}</g>` : `<g transform="translate(8 4) scale(0.32)">${g(COR.CINZA)}</g>` + linha(NAV_MENU[tipo] || "", COR.CREME, 10);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144"><rect width="144" height="144" rx="24" fill="${COR.FUNDO}"/>` + corpo + "</svg>";
+}
 
 // src/estado.js
 import fs2 from "node:fs";
@@ -5282,6 +5292,24 @@ ${n ? `Start-Sleep -Milliseconds 350; [System.Windows.Forms.SendKeys]::SendWait(
   delay 0.35
   keystroke "${n}"` : ""}
 end tell
+return "ok"`);
+  return r === "ok" ? "ok" : "erro";
+}
+async function navegarNoMenu(tipo) {
+  const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}" };
+  const MACK = { subir: 126, descer: 125, escolher: 36 };
+  if (!WINK[tipo]) return "invalido";
+  if (!MAC && !WIN) return "sem-suporte";
+  const frente = await appNaFrente();
+  if (frente === null) return "erro";
+  if (WIN) {
+    if (frente.toLowerCase() !== "claude") return "outro-app";
+    const r2 = await powershell(`Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.SendKeys]::SendWait('${WINK[tipo]}'); 'ok'`);
+    return r2 === "ok" ? "ok" : "erro";
+  }
+  if (frente !== "Claude") return "outro-app";
+  const r = await osascript(`tell application "System Events" to key code ${MACK[tipo]}
 return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
@@ -5667,8 +5695,12 @@ var aba = null;
 var foraDoCode = (t) => !!MENUS[t.settings.menu]?.soCode && aba === "outra";
 function desenhoMenu(t) {
   const n = Number(t.settings.opcao);
-  if (!Number.isInteger(n) || n < 1) return null;
-  const svg = opcaoMenu(t.settings.menu, n);
+  const nav = t.settings.navegar;
+  let svg = null;
+  if (nav) svg = navMenu(t.settings.menu, nav);
+  else if (Number.isInteger(n) && n >= 1) svg = opcaoMenu(t.settings.menu, n);
+  else if (n === 0 && MENUS[t.settings.menu]?.soCode) svg = navMenu(t.settings.menu, "abrir");
+  if (!svg) return null;
   return foraDoCode(t) ? apagada(svg, "s\xF3 Code") : svg;
 }
 function desenhar(context, forcar = false) {
@@ -5750,7 +5782,7 @@ async function tocar(jsn) {
       $UD.toast("Esta tecla s\xF3 funciona na aba Code do app Claude.");
       return;
     }
-    const r = await escolherNoMenu(t.settings.menu, t.settings.opcao);
+    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(t.settings.menu, t.settings.opcao);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o n\xFAmero da op\xE7\xE3o desta tecla.");
     else if (r === "sem-suporte") $UD.toast("Ainda n\xE3o funciona neste sistema.");

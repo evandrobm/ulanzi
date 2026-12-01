@@ -157,6 +157,29 @@ return "ok"`);
   return r === "ok" ? "ok" : "erro";
 }
 
+/**
+ * Anda dentro de um menu já aberto do Claude: "subir" (seta para cima), "descer" (seta para baixo)
+ * ou "escolher" (Enter). Só com o Claude na frente. O menu de esforço é circular (Baixo ... Máx, Ultracode).
+ */
+export async function navegarNoMenu(tipo) {
+  const WINK = { subir: "{UP}", descer: "{DOWN}", escolher: "{ENTER}" };
+  const MACK = { subir: 126, descer: 125, escolher: 36 };
+  if (!WINK[tipo]) return "invalido";
+  if (!MAC && !WIN) return "sem-suporte";
+  const frente = await appNaFrente();
+  if (frente === null) return "erro";
+  if (WIN) {
+    if (frente.toLowerCase() !== "claude") return "outro-app";
+    const r = await powershell(`Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.SendKeys]::SendWait('${WINK[tipo]}'); 'ok'`);
+    return r === "ok" ? "ok" : "erro";
+  }
+  if (frente !== "Claude") return "outro-app";
+  const r = await osascript(`tell application "System Events" to key code ${MACK[tipo]}
+return "ok"`);
+  return r === "ok" ? "ok" : "erro";
+}
+
 // ---------- aba ativa do app (Chat, Cowork ou Code) ----------
 // No Windows o app expõe os botões das abas pela automação de interface (UI Automation): o botão
 // "Code" é um RadioButton marcado quando a aba Code está aberta (teste do Evandro em 01/12/2026).

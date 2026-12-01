@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import UlanziApi from "./sdk/libs/ulanziApi.js";
 import * as desenho from "./render.js";
 import { ler } from "./estado.js";
-import { ativarApp, digitarComando, trocarSessao, escolherNoMenu, MENUS, vigiarAba } from "./sistema.js";
+import { ativarApp, digitarComando, trocarSessao, escolherNoMenu, navegarNoMenu, MENUS, vigiarAba } from "./sistema.js";
 import { COMANDOS, normalizar, giro } from "./comandos.js";
 import { atualizarUso, iniciarUsoConta, ultimoResultado } from "./uso-conta.js";
 import { caminhos, instalar, remover, verificar } from "../com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs";
@@ -102,8 +102,12 @@ let aba = null; // "code" | "outra" | null (não sabemos)
 const foraDoCode = (t) => !!MENUS[t.settings.menu]?.soCode && aba === "outra";
 function desenhoMenu(t) {
   const n = Number(t.settings.opcao);
-  if (!Number.isInteger(n) || n < 1) return null;
-  const svg = desenho.opcaoMenu(t.settings.menu, n);
+  const nav = t.settings.navegar;
+  let svg = null;
+  if (nav) svg = desenho.navMenu(t.settings.menu, nav);
+  else if (Number.isInteger(n) && n >= 1) svg = desenho.opcaoMenu(t.settings.menu, n);
+  else if (n === 0 && MENUS[t.settings.menu]?.soCode) svg = desenho.navMenu(t.settings.menu, "abrir");
+  if (!svg) return null;
   return foraDoCode(t) ? desenho.apagada(svg, "só Code") : svg;
 }
 
@@ -194,7 +198,7 @@ async function tocar(jsn) {
   // Opção de menu (modelo, esforço, modo): abre o menu e aperta o número. Configurado pelo perfil.
   if (t.tipo === "menu") {
     if (foraDoCode(t)) { $UD.toast("Esta tecla só funciona na aba Code do app Claude."); return; }
-    const r = await escolherNoMenu(t.settings.menu, t.settings.opcao);
+    const r = t.settings.navegar ? await navegarNoMenu(t.settings.navegar) : await escolherNoMenu(t.settings.menu, t.settings.opcao);
     if (r === "outro-app") $UD.toast("Deixe o Claude em primeiro plano.");
     else if (r === "invalido") $UD.toast("Configure o menu e o número da opção desta tecla.");
     else if (r === "sem-suporte") $UD.toast("Ainda não funciona neste sistema.");

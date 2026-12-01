@@ -203,6 +203,22 @@ def opcao(glifo, n):
                  + texto(str(n), CREME, y=90, tam=76))
 
 
+# Navegação dentro de um menu do app (o de esforço não aceita número; as setas e o Enter funcionam).
+NAV_MENU = {
+    "subir": "M72 88 V34 M50 56 L72 34 L94 56",
+    "descer": "M72 34 V88 M50 66 L72 88 L94 66",
+    "escolher": "M100 34 V64 H46 M60 50 L46 64 L60 78",
+}
+
+
+def nav_menu(glifo, tipo):
+    """Tecla de navegação no menu: glifo do menu no canto e a seta grande; o nome fica no título do Studio."""
+    canto = f'<g transform="translate(8 4) scale(0.32)">{gl(glifo, CINZA)}</g>'
+    if tipo == "abrir":
+        return tecla(f'<g transform="translate(14.4 0) scale(0.8)">{gl(glifo, CREME)}</g>')
+    return tecla(canto + linha(NAV_MENU[tipo], CREME, 10))
+
+
 def navegacao(glifo, rotulo):
     return tecla(gl(glifo, TERRA) + texto(rotulo, tam=16), borda=TERRA)
 
@@ -318,7 +334,8 @@ ICONES = {
     "pasta-modelo": pasta_de("modelo", "modelo"),
     "pasta-esforco": pasta_de("esforco", "esforço"),
     "pasta-modo": pasta_de("modo", "modo"),
-    **{f"opcao-{m}-{n}": opcao(m, n) for m, q in [("modelo", 4), ("esforco", 5), ("modo", 4)] for n in range(1, q + 1)},
+    **{f"opcao-{m}-{n}": opcao(m, n) for m, q in [("modelo", 4), ("modo", 4)] for n in range(1, q + 1)},
+    **{f"esforco-{t}": nav_menu("esforco", t) for t in ["abrir", "subir", "descer", "escolher"]},
     "menu-modelo": ferramenta("modelo", "menu"),
     "menu-modo": ferramenta("modo", "menu"),
     # desktop página 2
