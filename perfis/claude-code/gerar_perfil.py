@@ -128,6 +128,23 @@ def pagina_comandos(so, p, tela_larga):
     return {"Controllers": [{"Actions": {}, "Type": "Encoder"}, {"Actions": teclas, "Type": "Keypad"}],
             "Icon": "", "Name": "Comandos"}
 
+# Linha do meio, teclas 0_1 a 2_1. Eram Chat/Cowork/Code com Cmd/Ctrl+1/2/3, mas esses atalhos
+# só trocam o item fixado, no Mac e no Windows (teste do Evandro em 01/12/2026). Opções com atalhos
+# da documentação da aba Code (code.claude.com/docs/en/desktop):
+LINHA_DO_MEIO = "esforco-chat-terminal"
+OPCOES_MEIO = {
+    "esforco-chat-terminal": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Chat lateral", ["cmd"], ";", "chat-lateral"),
+                              ("Terminal", ["ctrl"], "`", "terminal")],
+    "esforco-sessoes": [("Esforço", ["cmd", "shift"], "e", "esforco"), ("Sessão anterior", ["cmd", "shift"], "[", "nav-sessao-inicio"),
+                        ("Próxima sessão", ["cmd", "shift"], "]", "nav-sessao")],
+    "diff-terminal-chat": [("Diff", ["cmd", "shift"], "d", "diff"), ("Terminal", ["ctrl"], "`", "terminal"),
+                           ("Chat lateral", ["cmd"], ";", "chat-lateral")],
+}
+
+def linha_do_meio(so, k):
+    return {pos: hotkey(k(pos), nome, atalho(so, mods, t), ic)
+            for pos, (nome, mods, t, ic) in zip(["0_1", "1_1", "2_1"], OPCOES_MEIO[LINHA_DO_MEIO])}
+
 # ---------------------------------------------------------------- D200H
 def pagina_d200h(so):
     p = f"d200h/{so}"
@@ -139,9 +156,7 @@ def pagina_d200h(so):
         "2_0": hotkey(k("2_0"), "Parar", hk([], "esc"), "parar"),
         "3_0": plugin(k("3_0"), "status", "Status", "status-trabalhando"),
         "4_0": hotkey(k("4_0"), "Nova sessão", hk(["cmd"], "n"), "nova-sessao"),
-        "0_1": hotkey(k("0_1"), "Chat", hk(["cmd"], "1"), "modo-chat"),
-        "1_1": hotkey(k("1_1"), "Cowork", hk(["cmd"], "2"), "modo-cowork"),
-        "2_1": hotkey(k("2_1"), "Code", hk(["cmd"], "3"), "modo-code"),
+        **linha_do_meio(so, k),
         "3_1": hotkey(k("3_1"), "Modo", hk(["cmd", "shift"], "m"), "modo"),
         "4_1": hotkey(k("4_1"), "Modelo", hk(["cmd", "shift"], "i"), "modelo"),
         "0_2": (pasta(k("0_2"), "Comandos", uid(p, "pasta-comandos"), "pasta-comandos") if MODO_COMANDOS == "pasta"
