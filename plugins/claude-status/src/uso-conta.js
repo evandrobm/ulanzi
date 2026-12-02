@@ -8,7 +8,11 @@ import os from "node:os";
 import path from "node:path";
 
 const URL_USO = "https://api.anthropic.com/api/oauth/usage";
-const INTERVALO = 3 * 60 * 1000;
+// A Anthropic limita essa consulta (resposta 429 com várias consultas seguidas, visto em 02/12/2026).
+// Por isso: uma consulta a cada 5 min, espera maior depois de um 429, e a hora da próxima fica gravada
+// em uso-conta.json para o Studio reiniciando o plugin não consultar de novo na hora.
+const INTERVALO = 5 * 60 * 1000;
+const ESPERA_MAX = 60 * 60 * 1000;
 
 function tokenDoArquivo() {
   const base = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
@@ -46,9 +50,15 @@ export const ultimoResultado = () => ultimo;
 
 /** Consulta o uso e grava em limits.json no mesmo formato da status line. Devolve "ok" ou o motivo da falha. */
 export async function atualizarUso(dir) {
-  ultimo = await consultar(dir).catch((e) => `erro: ${e.message}`);
+  const r = await consultar(dir).catch((e) => `erro: ${e.message}`);
+  ultimo = r === "ok" || !String(r).startsWith("http-429") ? r : "http-429";
   return ultimo;
 }
+
+let retryAfter = 0; // segundos pedidos pela resposta 429, se vier
+const agenda = (dir) => path.join(dir, "uso-conta.json");
+function lerAgenda(dir) { try { return JSON.parse(fs.readFileSync(agenda(dir), "utf8")); } catch { return {}; } }
+function gravarAgenda(dir, a) { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(agenda(dir), JSON.stringify(a)); } catch {} }
 
 async function consultar(dir) {
   const token = await lerToken();
@@ -61,6 +71,7 @@ async function consultar(dir) {
     });
   } catch { return "sem-rede"; }
   if (r.status === 401 || r.status === 403) return "login-expirado";
+  if (r.status === 429) { retryAfter = Number(r.headers.get("retry-after")) || 0; return "http-429"; }
   if (!r.ok) return `http-${r.status}`;
   const j = await r.json().catch(() => null);
   if (!j) return "resposta-invalida";
@@ -79,10 +90,17 @@ export function iniciarUsoConta(dir, ligado, log = () => {}) {
   let anterior = "";
   const ciclo = async () => {
     if (!ligado()) return;
+    const a = lerAgenda(dir);
+    if (Date.now() < (a.proxima || 0)) return;
     const r = await atualizarUso(dir);
-    const msg = `uso pela conta: ${r} ${resumo}`;
+    const falhas429 = r === "http-429" ? (a.falhas429 || 0) + 1 : 0;
+    const espera = r === "http-429"
+      ? Math.min(ESPERA_MAX, Math.max(retryAfter * 1000, 10 * 60 * 1000 * 2 ** (falhas429 - 1)))
+      : INTERVALO;
+    gravarAgenda(dir, { proxima: Date.now() + espera, falhas429 });
+    const msg = `uso pela conta: ${r} ${resumo} próxima em ${Math.round(espera / 60000)} min`;
     if (msg !== anterior) { log(msg); anterior = msg; }
   };
   ciclo();
-  return setInterval(ciclo, INTERVALO);
+  return setInterval(ciclo, 60 * 1000);
 }

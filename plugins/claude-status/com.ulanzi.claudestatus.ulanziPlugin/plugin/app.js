@@ -5151,7 +5151,7 @@ function ler(dir, agora = Date.now()) {
   const lim = lerJson(path.join(dir, "limits.json"));
   const janela2 = (j) => {
     if (!j || typeof j.pct !== "number") return null;
-    if (j.resets_at && j.resets_at <= agora) return { pct: 0, resets_at: null, zerou: true };
+    if (j.resets_at && j.resets_at <= agora) return null;
     return { pct: j.pct, resets_at: j.resets_at || null };
   };
   const limites = { cinco: janela2(lim?.five_hour), semana: janela2(lim?.seven_day), updated_at: lim?.updated_at || 0 };
@@ -5425,7 +5425,8 @@ import fs3 from "node:fs";
 import os from "node:os";
 import path2 from "node:path";
 var URL_USO = "https://api.anthropic.com/api/oauth/usage";
-var INTERVALO = 3 * 60 * 1e3;
+var INTERVALO = 5 * 60 * 1e3;
+var ESPERA_MAX = 60 * 60 * 1e3;
 function tokenDoArquivo() {
   const base = process.env.CLAUDE_CONFIG_DIR || path2.join(os.homedir(), ".claude");
   try {
@@ -5465,8 +5466,25 @@ var ultimo = null;
 var resumo = "";
 var ultimoResultado = () => ultimo;
 async function atualizarUso(dir) {
-  ultimo = await consultar(dir).catch((e) => `erro: ${e.message}`);
+  const r = await consultar(dir).catch((e) => `erro: ${e.message}`);
+  ultimo = r === "ok" || !String(r).startsWith("http-429") ? r : "http-429";
   return ultimo;
+}
+var retryAfter = 0;
+var agenda = (dir) => path2.join(dir, "uso-conta.json");
+function lerAgenda(dir) {
+  try {
+    return JSON.parse(fs3.readFileSync(agenda(dir), "utf8"));
+  } catch {
+    return {};
+  }
+}
+function gravarAgenda(dir, a) {
+  try {
+    fs3.mkdirSync(dir, { recursive: true });
+    fs3.writeFileSync(agenda(dir), JSON.stringify(a));
+  } catch {
+  }
 }
 async function consultar(dir) {
   const token = await lerToken();
@@ -5481,6 +5499,10 @@ async function consultar(dir) {
     return "sem-rede";
   }
   if (r.status === 401 || r.status === 403) return "login-expirado";
+  if (r.status === 429) {
+    retryAfter = Number(r.headers.get("retry-after")) || 0;
+    return "http-429";
+  }
   if (!r.ok) return `http-${r.status}`;
   const j = await r.json().catch(() => null);
   if (!j) return "resposta-invalida";
@@ -5497,15 +5519,20 @@ function iniciarUsoConta(dir, ligado, log2 = () => {
   let anterior = "";
   const ciclo = async () => {
     if (!ligado()) return;
+    const a = lerAgenda(dir);
+    if (Date.now() < (a.proxima || 0)) return;
     const r = await atualizarUso(dir);
-    const msg = `uso pela conta: ${r} ${resumo}`;
+    const falhas429 = r === "http-429" ? (a.falhas429 || 0) + 1 : 0;
+    const espera = r === "http-429" ? Math.min(ESPERA_MAX, Math.max(retryAfter * 1e3, 10 * 60 * 1e3 * 2 ** (falhas429 - 1))) : INTERVALO;
+    gravarAgenda(dir, { proxima: Date.now() + espera, falhas429 });
+    const msg = `uso pela conta: ${r} ${resumo} pr\xF3xima em ${Math.round(espera / 6e4)} min`;
     if (msg !== anterior) {
       log2(msg);
       anterior = msg;
     }
   };
   ciclo();
-  return setInterval(ciclo, INTERVALO);
+  return setInterval(ciclo, 60 * 1e3);
 }
 
 // com.ulanzi.claudestatus.ulanziPlugin/hooks/integracao.mjs
@@ -5670,7 +5697,7 @@ function log(msg) {
   } catch {
   }
 }
-var MOTIVO_USO = { "sem-login": "sem login", "login-expirado": "login vencido", "sem-rede": "sem internet" };
+var MOTIVO_USO = { "sem-login": "sem login", "login-expirado": "login vencido", "sem-rede": "sem internet", "http-429": "aguardando" };
 function resultadoUso() {
   const lim = (estado || ler(caminhos().dir)).limites;
   if (lim.updated_at && Date.now() - lim.updated_at < 10 * 60 * 1e3) return "ok";

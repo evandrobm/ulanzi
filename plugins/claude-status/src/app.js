@@ -50,7 +50,7 @@ function log(msg) {
 // ---------- desenho ----------
 
 // Texto curto na tecla Uso quando não há número, para saber o que fazer.
-const MOTIVO_USO = { "sem-login": "sem login", "login-expirado": "login vencido", "sem-rede": "sem internet" };
+const MOTIVO_USO = { "sem-login": "sem login", "login-expirado": "login vencido", "sem-rede": "sem internet", "http-429": "aguardando" };
 // "ok" se algum caminho (plugin ou hook da sessão) gravou o uso há pouco; senão, o motivo da última falha do plugin.
 function resultadoUso() {
   const lim = (estado || ler(caminhos().dir)).limites;

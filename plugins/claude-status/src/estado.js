@@ -167,9 +167,11 @@ export function ler(dir, agora = Date.now()) {
 
   // Limites do plano (5 horas e semana), vindos da status line.
   const lim = lerJson(path.join(dir, "limits.json"));
+  // Janela que já zerou desde a última leitura: não sabemos o valor novo (pode já ter uso de novo),
+  // então fica sem número até a próxima consulta, em vez de mostrar 0%.
   const janela = (j) => {
     if (!j || typeof j.pct !== "number") return null;
-    if (j.resets_at && j.resets_at <= agora) return { pct: 0, resets_at: null, zerou: true };
+    if (j.resets_at && j.resets_at <= agora) return null;
     return { pct: j.pct, resets_at: j.resets_at || null };
   };
   const limites = { cinco: janela(lim?.five_hour), semana: janela(lim?.seven_day), updated_at: lim?.updated_at || 0 };
