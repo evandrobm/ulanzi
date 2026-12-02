@@ -39,7 +39,7 @@ def uid(*partes):
 
 SISTEMA = {"Name": "Sistema", "UUID": "com.ulanzi.deck.system", "Version": "1.0"}
 PAGINA = {"Name": "Página", "UUID": "com.ulanzi.deck.page", "Version": "1.0"}
-PLUGIN = {"Name": "Impressora 3D", "UUID": "com.evandrobm.ulanzi.impressora3d", "Version": "0.1.0"}
+PLUGIN = {"Name": "Impressora 3D", "UUID": "com.evandrobm.ulanzi.impressora3d", "Version": "0.1.1"}
 
 # ---------------------------------------------------------------- atalhos
 # Atalho neutro: (modificadores, tecla). "cmd" vira Cmd no Mac e Ctrl no Windows; "ctrl" é o Control físico.
@@ -147,7 +147,7 @@ def impressora(so, id_, com_plugin):
         return acao(so, id_, "fila")
     return {"Action": "com.evandrobm.ulanzi.impressora3d.status", "ActionID": id_, "ActionParam": {},
             "LinkedTitle": True, "Name": "Impressora", "Plugin": PLUGIN, "State": 0,
-            "ViewParam": view("impressora-livre", "")}
+            "ViewParam": view("impressora-neutro", "")}
 
 def pagina(teclas, nome, pasta_=False):
     if pasta_:

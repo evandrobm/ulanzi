@@ -28,7 +28,7 @@ const $UD = new Api();
 
 // ---------- diagnóstico (~/.ulanzi/impressora-3d/) ----------
 const DIR = process.env.IMPRESSORA3D_DIR || path.join(os.homedir(), ".ulanzi", "impressora-3d");
-const diag = { versao: "0.1.0", sistema: process.platform, procuras: [], conexao: null, ultimoBruto: null, ultimoStatus: null };
+const diag = { versao: "0.1.1", sistema: process.platform, procuras: [], conexao: null, ultimoBruto: null, ultimoStatus: null };
 function registro(msg) {
   try {
     fs.mkdirSync(DIR, { recursive: true });
@@ -103,7 +103,8 @@ async function localizar(motivo) {
     diag.procuras = [{ quando: new Date().toISOString(), motivo, fixo, doOrca, achadas, escolhida }, ...diag.procuras].slice(0, 5);
     salvarDiagnostico();
     registro(`procura (${motivo}): orca=${doOrca.map((e) => e.ip).join(",") || "-"} rede=${achadas.map((a) => a.ip).join(",") || "-"} -> ${escolhida?.ip || "nenhuma"}`);
-    if (!escolhida) { conexao = "offline"; offlineDesde = Date.now(); desenharTodas(); return; }
+    // Nenhum endereço em lugar nenhum: a tecla pede para configurar (toque procura de novo).
+    if (!escolhida) { conexao = "sem-impressora"; offlineDesde = Date.now(); desenharTodas(); return; }
     conectar(escolhida);
   })().finally(() => { procurando = null; });
   return procurando;
@@ -142,7 +143,7 @@ let ultimaProcura = 0;
 setInterval(() => {
   if (teclas.size === 0) return;
   if (!impressora && !procurando && Date.now() - ultimaProcura > 120000) { ultimaProcura = Date.now(); localizar("sem impressora"); }
-  if (conexao === "offline" && offlineDesde && Date.now() - offlineDesde > 60000 && Date.now() - ultimaProcura > 120000) {
+  if ((conexao === "offline" || conexao === "sem-impressora") && offlineDesde && Date.now() - offlineDesde > 60000 && Date.now() - ultimaProcura > 120000) {
     ultimaProcura = Date.now();
     impressora?.parar();
     impressora = null;
@@ -160,11 +161,12 @@ function tocar(jsn) {
   const t = garantir(jsn);
   if (!t) return;
   if (conexao !== "conectada") {
+    const semNada = conexao === "sem-impressora";
     ultimaProcura = agora;
     impressora?.parar();
     impressora = null;
     localizar("toque");
-    $UD.toast("Procurando a impressora na rede...");
+    $UD.toast(semNada ? "Nenhuma impressora achada. Escreva o IP na configuração da tecla." : "Procurando a impressora na rede...");
     return;
   }
   t.modo = t.modo === "progresso" ? "temperaturas" : "progresso";

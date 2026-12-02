@@ -111,3 +111,29 @@ test("plugin acha a impressora pelo Orca, conecta e desenha progresso e temperat
   assert.equal(diag.conexao.ip, "127.0.0.1");
   assert.equal(diag.ultimoStatus.fase, "imprimindo");
 });
+
+test("sem impressora em lugar nenhum: a tecla pede para configurar", async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "impressora-vazio-"));
+  const wss = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+  let proc;
+  t.after(() => { proc?.kill(); for (const c of wss.clients) c.terminate(); wss.close(); });
+  await new Promise((ok) => wss.once("listening", ok));
+  const recebidas = [];
+  let sock;
+  const conectado = new Promise((ok) => wss.on("connection", (s) => { sock = s; s.on("message", (m) => recebidas.push(JSON.parse(m))); ok(); }));
+  proc = spawn(process.execPath, [path.join(PACOTE, "plugin/app.js"), "127.0.0.1", String(wss.address().port), "pt-BR"], {
+    env: { ...process.env, HOME: home, IMPRESSORA3D_DIR: path.join(home, "diag") }, stdio: "ignore",
+  });
+  await conectado;
+  const fim = Date.now() + 9000;
+  let ok = false;
+  while (Date.now() < fim && !ok) {
+    if (recebidas.some((m) => m.cmd === "connected") && !recebidas.some((m) => m.cmd === "state")) {
+      sock.send(JSON.stringify({ cmd: "add", uuid: `${UUID}.status`, key: "2_2", actionid: "a1", param: {} }));
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    ok = recebidas.some((m) => m.cmd === "state" && svgDe(m).includes("configurar"));
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.ok(ok, "tecla mostra configurar");
+});

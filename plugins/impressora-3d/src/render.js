@@ -47,8 +47,10 @@ function temperaturas(s, titulo, corTitulo = COR.CINZA) {
     + texto(`mesa ${grau(s.mesa)}`, COR.GELO, { y: 124, tam: 17, peso: 600 }));
 }
 
-/** s = status normalizado (sdcp.normalizar) ou null; conexao = "procurando" | "conectando" | "conectada" | "offline". */
+/** s = status normalizado (sdcp.normalizar) ou null; conexao = "procurando" | "conectando" | "conectada" | "offline" | "sem-impressora". */
 export function impressora(s, conexao, modo = "progresso") {
+  if (conexao === "sem-impressora")
+    return tecla(bicoGlifo(COR.CINZA) + texto("configurar", COR.GELO, { tam: 15 }), COR.FUNDO, COR.ORCA, 4);
   if (!s || conexao !== "conectada") {
     if (conexao === "procurando" || conexao === "conectando")
       return tecla(bicoGlifo(COR.CINZA) + texto("procurando", COR.CINZA, { tam: 15 }));

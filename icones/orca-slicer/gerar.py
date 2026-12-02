@@ -115,8 +115,11 @@ G["escala"] = lambda c: (f'<rect x="36" y="56" width="32" height="32" rx="5" fil
                          + linha("M60 64 L104 26 M84 26 H104 V46", c, 8))
 G["apoiar"] = lambda c: (cubo(c, "esq", ORCA_CLARO, 6, 72, 52, 24) + mesa(c, 96)
                          + linha("M110 30 V64 M102 56 L110 66 L118 56", ORCA_CLARO, 0) )
-G["cortar"] = lambda c: (cubo(c, None, None, 6, 72, 60, 28)
-                         + linha("M26 74 L118 46", AMBAR, 7) )
+# Cortar: o cubo separado em duas metades por um plano horizontal (o Fatiar usa a diagonal âmbar sobre camadas).
+G["cortar"] = lambda c: (
+    linha("M46 36 L72 22 L98 36 L72 50 Z M46 36 V44 M98 36 V44 M72 50 V56", c, 6)
+    + f'<path d="M24 56 L72 47 L120 56 L72 65 Z" fill="{ORCA_CLARO}" opacity="0.9"/>'
+    + linha("M46 66 V78 L72 92 L98 78 V66 M72 78 V92", c, 6))
 G["previa"] = lambda c: (camadas(c, 70, 3, 11, 36, 108, 6)
                          + linha("M32 42 Q72 8 112 42 Q72 76 32 42 Z", c, 7)
                          + f'<circle cx="72" cy="42" r="9" fill="{c}"/>')
@@ -234,6 +237,10 @@ def impressora(estado):
     if estado == "erro":
         return tecla(linha("M72 32 V68", GELO, 11) + f'<circle cx="72" cy="86" r="7" fill="{GELO}"/>'
                      + texto("erro", GELO, tam=18), fundo=VERMELHO)
+    if estado == "configurar":
+        return tecla(gl("imprimir", CINZA) + texto("configurar", GELO, tam=15), borda=ORCA, borda_w=4)
+    if estado == "neutro":
+        return tecla(gl("imprimir", GELO) + texto("impressora", GELO, tam=15))
     if estado == "livre":
         return tecla(gl("imprimir", CINZA) + texto("livre 26°", CINZA, tam=16))
     # offline
@@ -297,7 +304,7 @@ ICONES = {
     "wireframe": ferramenta("wireframe", "malha"),
     "camada-unica": ferramenta("camada", "camada"),
     # tecla ao vivo da impressora (exemplos; o plugin desenha a sua)
-    **{f"impressora-{e}": impressora(e) for e in ["imprimindo", "aquecendo", "pronta", "pausada", "erro", "livre", "offline"]},
+    **{f"impressora-{e}": impressora(e) for e in ["imprimindo", "aquecendo", "pronta", "pausada", "erro", "livre", "offline", "configurar", "neutro"]},
     "perfil-orca": perfil_icone(),
 }
 

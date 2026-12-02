@@ -47,7 +47,7 @@ DESC = {
     "ir-camada": "Prévia: abre o campo para ir direto a uma camada.",
 }
 CONFIRMAR = {
-    "previa": "A tecla Tab ainda não foi vista num perfil exportado do Studio.",
+    "previa": "Tab segue o padrão do Qt (como Return e Esc, que já funcionaram), mas nenhum perfil exportado tem Tab.",
     "malha": "Ctrl+Shift+Enter: nome do Enter com modificadores a confirmar.",
 }
 
@@ -60,10 +60,10 @@ def tecla(chave):
     return d
 
 IMPRESSORA = {"nome": "Impressora (ao vivo)", "win": "plugin", "mac": "plugin", "icone": "impressora-imprimindo",
-              "desc": "Plugin Impressora 3D: camada, %, tempo restante e temperaturas da Centauri Carbon. Toque mostra as temperaturas por 8 s. Acha a impressora pelo endereço que o Orca já usa.",
+              "desc": "Plugin Impressora 3D: camada, %, tempo restante e temperaturas da Centauri Carbon. Toque mostra as temperaturas por 8 s. Acha a impressora pelo endereço que o Orca já usa; se não achar nada, mostra configurar.",
               "confirmar": "Primeiro teste com a impressora real: conferir se os números batem com a tela dela."}
 LARGA = {"nome": "Tela larga", "win": "fundo", "mac": "fundo", "icone": "tela-larga-orca",
-         "desc": "Fundo do perfil. Tocar abre as predefinições do Studio para trocar de perfil."}
+         "desc": "Fundo do perfil. Tocar abre as predefinições do Studio para trocar de perfil. O protocolo de plugins não deixa desenhar na tela larga do D200H, por isso o status ao vivo fica na tecla Impressora."}
 VOLTAR = {"nome": "Voltar", "win": "pasta", "mac": "pasta", "icone": "voltar", "desc": "Volta para a página principal."}
 
 def pagina(linhas, extra_2):
@@ -91,7 +91,7 @@ D100H = {
     "dial": [
         {"gesto": "Girar", "nome": "Camadas", "win": "Up / Down", "mac": "↑ / ↓",
          "desc": "Na Prévia, sobe e desce uma camada por clique. Na aba Preparar, as mesmas setas movem o objeto selecionado 10 mm (Ctrl+Z desfaz).",
-         "confirmar": "Nome das setas e o atalho personalizado no dial (KnobFunc) ainda não calibrados."},
+         "confirmar": "Setas seguem o padrão do Qt; o atalho personalizado no dial (KnobFunc) só aparece com funções prontas nos perfis exportados."},
         {"gesto": "Apertar", "nome": "Preparar / Prévia", "win": "Tab", "mac": "⇥", "desc": "Alterna entre Preparar e Prévia."},
         {"gesto": "Apertar + girar", "nome": "Movimentos", "win": "Left / Right", "mac": "← / →",
          "desc": "Na Prévia, anda nos movimentos do bico dentro da camada."},
@@ -101,13 +101,14 @@ D100H = {
 }
 
 ESTADOS = [["impressora-imprimindo", "imprimindo"], ["impressora-aquecendo", "aquecendo"], ["impressora-pausada", "pausada"],
-           ["impressora-pronta", "pronta"], ["impressora-livre", "livre"], ["impressora-offline", "offline"], ["impressora-erro", "erro"]]
+           ["impressora-pronta", "pronta"], ["impressora-livre", "livre"], ["impressora-offline", "offline"], ["impressora-configurar", "sem endereço"], ["impressora-erro", "erro"]]
 
 ETAPAS = [
     ["feito", "Atalhos do Orca 2.5", "Tirados do código do Orca (Shortcuts.cpp), não de páginas antigas. Conferido com a sua instalação: Orca 2.5.2 no Windows, Centauri Carbon."],
     ["feito", "Ícones", "43 teclas e a tela larga, nas cores do Orca, sem o logo."],
     ["feito", "Perfis D200H e D100H", "Windows e macOS, gerados com os números de série dos seus aparelhos."],
     ["feito", "Plugin Impressora 3D v0.1", "Status ao vivo pela rede (SDCP). Testado com uma impressora simulada; falta a real."],
+    ["feito", "v1.1: revisão", "Cortar com ícone próprio, tecla Impressora pede para configurar quando não acha nada, passo do foco na vista 3D em destaque."],
     ["agora", "Seu teste no Windows", "Importar, testar o fluxo e a tecla Impressora. Ver a lista ao lado."],
     ["depois", "Ajustes do teste", "Calibrar Tab, setas e o dial; corrigir o que você apontar."],
     ["depois", "Toques longos no D100H", "Depois de calibrar com um perfil exportado."],

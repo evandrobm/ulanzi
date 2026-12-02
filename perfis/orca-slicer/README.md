@@ -1,6 +1,6 @@
 # Perfil Orca Slicer
 
-**Status:** v1 pronta para testar (02/12/2026). Acompanhamento e simulador: https://claude.ai/artifact/JsookugVzTwwrEVBK8RGJ8 (fonte em `simulador/`). Orca Slicer 2.5 (o seu é o 2.5.2 no Windows), impressora Elegoo Centauri Carbon. Como importar: [IMPORTAR.md](IMPORTAR.md).
+**Status:** v1.1 pronta para testar (02/12/2026). Acompanhamento e simulador: https://claude.ai/artifact/JsookugVzTwwrEVBK8RGJ8 (fonte em `simulador/`). Orca Slicer 2.5 (o seu é o 2.5.2 no Windows), impressora Elegoo Centauri Carbon. Como importar: [IMPORTAR.md](IMPORTAR.md).
 
 Atalhos tirados direto do código do Orca 2.5 (`src/slic3r/GUI/Shortcuts.cpp`), não de páginas de ajuda antigas. No Mac o Orca usa `⌘` onde o Windows usa `Ctrl`.
 
@@ -34,6 +34,8 @@ O fluxo de trabalho vai da esquerda para a direita na linha de cima. A linha do 
 | Ferramentas | pasta | Mover `M`, Suportes `L`, Costura `P`, Fuzzy `H`, Texto `T`, Medir `U`, Booleana `B`, Montar `Y`, Orelhas de brim `E`, Clonar `Ctrl+K`, Recarregar do disco `Ctrl+Shift+R` |
 | Vista | pasta | Padrão, Cima, Frente, Esquerda, Direita, Baixo, Trás, Placa (`Ctrl+0..7`), Rótulos `Ctrl+E`, Malha `Ctrl+Shift+Enter`, Prévia |
 | Impressora | plugin | ao vivo; toque mostra as temperaturas por 8 s |
+
+**Tela larga:** fica com o fundo do Orca. O protocolo de plugins da Ulanzi não tem comando para desenhar na tela larga do D200H (só no D200X), então o status ao vivo da impressora fica numa tecla comum, que o plugin desenha.
 
 Nas pastas, Voltar fica na última tecla da esquerda (como no perfil Claude Code), Impressora e tela larga ficam no mesmo lugar, e a pasta volta sozinha depois de usar uma ferramenta.
 

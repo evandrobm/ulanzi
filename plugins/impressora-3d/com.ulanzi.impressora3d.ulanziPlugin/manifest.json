@@ -4,7 +4,7 @@
   "Description": "Live status of your 3D printer on a key",
   "Detail": "Shows the print progress, current layer, time left and temperatures of a network 3D printer that speaks SDCP (Elegoo Centauri Carbon, Saturn and Mars). Finds the printer by itself: the address set on the key, then the addresses Orca Slicer already knows, then a search on the local network. Read only: it never sends a command that moves or heats the printer. Press the key to switch between progress and temperatures.",
   "Icon": "assets/icons/plugin.png",
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Category": "3D Printer",
   "CategoryIcon": "assets/icons/categoria.png",
   "CodePath": "plugin/app.js",

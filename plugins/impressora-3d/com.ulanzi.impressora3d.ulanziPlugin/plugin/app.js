@@ -4878,6 +4878,8 @@ function temperaturas(s, titulo, corTitulo = COR.CINZA) {
   return tecla(texto(titulo, corTitulo, { y: 32, tam: 15, peso: 600 }) + texto(grau(s.bico), COR.GELO, { y: 72, tam: 34 }) + texto(s.bicoAlvo ? `bico \u2192 ${Math.round(s.bicoAlvo)}\xB0` : "bico", COR.CINZA, { y: 92, tam: 13, peso: 500 }) + texto(`mesa ${grau(s.mesa)}`, COR.GELO, { y: 124, tam: 17, peso: 600 }));
 }
 function impressora(s, conexao2, modo = "progresso") {
+  if (conexao2 === "sem-impressora")
+    return tecla(bicoGlifo(COR.CINZA) + texto("configurar", COR.GELO, { tam: 15 }), COR.FUNDO, COR.ORCA, 4);
   if (!s || conexao2 !== "conectada") {
     if (conexao2 === "procurando" || conexao2 === "conectando")
       return tecla(bicoGlifo(COR.CINZA) + texto("procurando", COR.CINZA, { tam: 15 }));
@@ -5219,7 +5221,7 @@ var Api = class extends UlanziApi {
 var ARGS = process.argv.slice(2);
 var $UD = new Api();
 var DIR = process.env.IMPRESSORA3D_DIR || path2.join(os2.homedir(), ".ulanzi", "impressora-3d");
-var diag = { versao: "0.1.0", sistema: process.platform, procuras: [], conexao: null, ultimoBruto: null, ultimoStatus: null };
+var diag = { versao: "0.1.1", sistema: process.platform, procuras: [], conexao: null, ultimoBruto: null, ultimoStatus: null };
 function registro(msg) {
   try {
     fs3.mkdirSync(DIR, { recursive: true });
@@ -5293,7 +5295,7 @@ async function localizar(motivo) {
     salvarDiagnostico();
     registro(`procura (${motivo}): orca=${doOrca.map((e) => e.ip).join(",") || "-"} rede=${achadas.map((a) => a.ip).join(",") || "-"} -> ${escolhida?.ip || "nenhuma"}`);
     if (!escolhida) {
-      conexao = "offline";
+      conexao = "sem-impressora";
       offlineDesde = Date.now();
       desenharTodas();
       return;
@@ -5338,7 +5340,7 @@ setInterval(() => {
     ultimaProcura = Date.now();
     localizar("sem impressora");
   }
-  if (conexao === "offline" && offlineDesde && Date.now() - offlineDesde > 6e4 && Date.now() - ultimaProcura > 12e4) {
+  if ((conexao === "offline" || conexao === "sem-impressora") && offlineDesde && Date.now() - offlineDesde > 6e4 && Date.now() - ultimaProcura > 12e4) {
     ultimaProcura = Date.now();
     impressora2?.parar();
     impressora2 = null;
@@ -5354,11 +5356,12 @@ function tocar(jsn) {
   const t = garantir(jsn);
   if (!t) return;
   if (conexao !== "conectada") {
+    const semNada = conexao === "sem-impressora";
     ultimaProcura = agora;
     impressora2?.parar();
     impressora2 = null;
     localizar("toque");
-    $UD.toast("Procurando a impressora na rede...");
+    $UD.toast(semNada ? "Nenhuma impressora achada. Escreva o IP na configura\xE7\xE3o da tecla." : "Procurando a impressora na rede...");
     return;
   }
   t.modo = t.modo === "progresso" ? "temperaturas" : "progresso";
