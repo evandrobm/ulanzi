@@ -1,0 +1,53 @@
+{
+  "Author": "Evandro",
+  "Name": "3D Printer",
+  "Description": "Live status of your 3D printer on a key",
+  "Detail": "Shows the print progress, current layer, time left and temperatures of a network 3D printer that speaks SDCP (Elegoo Centauri Carbon, Saturn and Mars). Finds the printer by itself: the address set on the key, then the addresses Orca Slicer already knows, then a search on the local network. Read only: it never sends a command that moves or heats the printer. Press the key to switch between progress and temperatures.",
+  "Icon": "assets/icons/plugin.png",
+  "Version": "0.1.0",
+  "Category": "3D Printer",
+  "CategoryIcon": "assets/icons/categoria.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "UUID": "com.evandrobm.ulanzi.impressora3d",
+  "URL": "https://github.com/evandrobm/ulanzi",
+  "Actions": [
+    {
+      "Name": "Printer",
+      "Icon": "assets/icons/status.png",
+      "UUID": "com.evandrobm.ulanzi.impressora3d.status",
+      "PropertyInspectorPath": "property-inspector/status/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Printer",
+          "Image": "assets/icons/status.png"
+        }
+      ],
+      "Tooltip": "Print progress, layer, time left and temperatures. Press to switch",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": [
+        "D200",
+        "D200H",
+        "D200X"
+      ]
+    }
+  ],
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinVersion": "3.3.0"
+  }
+}

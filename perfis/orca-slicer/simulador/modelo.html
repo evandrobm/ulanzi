@@ -1,0 +1,199 @@
+<title>Orca Slicer no Ulanzi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: acompanhamento de um projeto, para revisar teclas e andamento
+   IDEA o próprio deck sobre a mesa, ao lado da janela escura do Orca
+   PICTURE o D200H em tamanho grande com os ícones reais, páginas clicáveis; o D100H abaixo
+   COLOUR fundo claro frio, tinta grafite, verde-azulado do Orca dominante, âmbar para "a confirmar"
+   TYPE Manrope + JetBrains Mono nos atalhos
+   LAYOUT laptop: faixa verde com título e status; deck à esquerda, detalhe à direita; celular: empilha */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f5,#0e1212);--ink:light-dark(#132020,#e8efee);--sub:light-dark(#4f5f5d,#9fb0ad);--line:light-dark(#d5dfdd,#263232);--panel:light-dark(#ffffff,#161d1d);--orca:#009688;--orca-ink:light-dark(#00695f,#4db6ac);--ambar:light-dark(#a8620a,#f2a33a);--ambar-bg:light-dark(#fdf0dc,#3a2a12);--deck:#262b2b;--deck-2:#1a1e1e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.topo{background:var(--orca);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(24px,3.5vw,44px))}
+.topo .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.status{margin:8px 0 0;font-size:17px;max-width:46ch;color:#e6fbf8}
+.so{display:flex;background:#00796b;border-radius:12px;padding:4px}
+.so button{font:700 15px Manrope,sans-serif;border:0;background:transparent;color:#d9f4f0;padding:10px 18px;border-radius:9px;cursor:pointer;min-height:44px}
+.so button[aria-pressed=true]{background:#fff;color:#00695f}
+.principal{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.abas button{font:700 15px Manrope,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 16px;border-radius:999px;cursor:pointer;min-height:40px}
+.abas button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.deck{background:linear-gradient(160deg,var(--deck),var(--deck-2));border-radius:28px;padding:clamp(14px,2.2vw,26px);box-shadow:0 1px 0 #3a4141 inset,0 14px 30px -18px #000a}
+.grade{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(7px,1.3vw,14px)}
+.k{all:unset;cursor:pointer;aspect-ratio:1;border-radius:18%;display:block;position:relative;outline-offset:3px;transition:transform .12s}
+.k svg{width:100%;height:100%;display:block}
+.k:hover{transform:translateY(-2px)}.k:focus-visible{outline:3px solid var(--orca)}
+.k[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.k.larga{grid-column:span 2;aspect-ratio:auto}
+.k.larga svg{border-radius:12px}
+.k .ponto{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#f2a33a;border:2px solid var(--deck)}
+.legenda{font-size:14px;color:var(--sub);margin:12px 0 0}
+.painel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;position:sticky;top:16px}
+.painel h2{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.atalho{font:700 17px "JetBrains Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 10px;display:inline-block;white-space:nowrap}
+.painel p{margin:12px 0 0}
+.aviso{background:var(--ambar-bg);color:var(--ambar);border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600}
+.dica{font-size:14px;color:var(--sub)}
+h3{font-size:24px;letter-spacing:-.01em;margin:0 0 14px;line-height:1.2}
+.d100{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.dial{position:relative;aspect-ratio:1.25;max-width:460px;width:100%;margin:0 auto;background:linear-gradient(160deg,var(--deck),var(--deck-2));border-radius:36px}
+.dial .b{all:unset;cursor:pointer;position:absolute;background:#3b4242;color:#e8efee;border-radius:12px;font:700 12px Manrope,sans-serif;display:grid;place-items:center;text-align:center;padding:4px;line-height:1.15}
+.dial .b:hover,.dial .b[aria-pressed=true]{background:var(--orca);color:#fff}
+.dial .b:focus-visible{outline:3px solid var(--orca);outline-offset:2px}
+.dial .topo3{top:7%;width:22%;height:16%}
+.dial .lado{width:15%;height:22%}
+.dial .roda{left:31%;top:31%;width:38%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#59615f,#2c3232 70%);font-size:13px;box-shadow:0 0 0 6px #121616}
+.gestos{display:grid;gap:10px}
+.gesto{all:unset;cursor:pointer;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px}
+.gesto[aria-pressed=true]{border-color:var(--orca);box-shadow:0 0 0 2px var(--orca) inset}
+.gesto b{grid-row:span 2;align-self:center;font:700 14px "JetBrains Mono",monospace;color:var(--orca-ink);white-space:nowrap}
+.gesto span{font-size:14px;color:var(--sub)}
+.dois{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px}
+.etapas{list-style:none;margin:0;padding:0}
+.etapas li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 14px;padding-bottom:16px;position:relative}
+.etapas li::before{content:"";position:absolute;left:10px;top:24px;bottom:0;width:2px;background:var(--line)}
+.etapas li:last-child::before{display:none}
+.marca{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);background:var(--bg);margin-top:2px}
+.feito .marca{background:var(--orca);border-color:var(--orca)}
+.agora .marca{border-color:var(--ambar);background:var(--ambar-bg)}
+.etapas strong{font-size:17px}
+.etapas p{margin:2px 0 0;font-size:15px;color:var(--sub)}
+.tag{font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;margin-left:8px;white-space:nowrap}
+.feito .tag{background:color-mix(in srgb,var(--orca) 16%,transparent);color:var(--orca-ink)}
+.agora .tag{background:var(--ambar-bg);color:var(--ambar)}
+.depois .tag{background:var(--line);color:var(--sub)}
+.testar{margin:0;padding:0;list-style:none;counter-reset:t}
+.testar li{counter-increment:t;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.testar li::before{content:counter(t);font:700 15px "JetBrains Mono",monospace;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--orca);color:#fff}
+.estados{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:14px}
+.estados figure{margin:0;text-align:center;font-size:14px;color:var(--sub)}
+.estados svg{width:100%;max-width:120px;display:block;margin:0 auto 6px}
+.rodape{font-size:14px;color:var(--sub)}
+@media(max-width:860px){.principal,.d100,.dois{grid-template-columns:minmax(0,1fr)}.painel{position:static}}
+@media(max-width:600px){.k[aria-pressed=true]{outline-width:2px}.dial .b{font-size:10px}}
+</style>
+
+<header class="band topo">
+  <div class="wrap">
+    <div>
+      <h1>Orca Slicer no Ulanzi</h1>
+      <p class="status" id="status">v1 pronta para testar: perfis D200H e D100H, ícones e o plugin da impressora.</p>
+    </div>
+    <div class="so" role="group" aria-label="Sistema">
+      <button type="button" data-so="win" aria-pressed="true">Windows</button>
+      <button type="button" data-so="mac" aria-pressed="false">macOS</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band"><div class="wrap principal">
+    <div>
+      <div class="abas" id="abas" role="group" aria-label="Página do D200H"></div>
+      <div class="deck"><div class="grade" id="grade"></div></div>
+      <p class="legenda">D200H. Clique numa tecla para ver o que ela faz; as pastas abrem as outras páginas. Bolinha âmbar: falta confirmar no aparelho.</p>
+    </div>
+    <aside class="painel" id="painel" aria-live="polite"></aside>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <h3>D100H: o dial é a linha do tempo da impressão</h3>
+    <div class="d100">
+      <div class="dial" id="dial"></div>
+      <div class="gestos" id="gestos"></div>
+    </div>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap dois">
+    <div><h3>Andamento</h3><ol class="etapas" id="etapas"></ol></div>
+    <div><h3>O que testar agora</h3><ol class="testar" id="testar"></ol></div>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <h3>Tecla Impressora: o que ela mostra</h3>
+    <div class="estados" id="estados"></div>
+    <p class="rodape">Desenhos de exemplo; o plugin desenha a tecla com os números reais da Centauri Carbon. Só lê a impressora, nunca manda comando.</p>
+  </div></section>
+</main>
+
+<script>
+{
+const D = __DADOS__;
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let so = "win", pag = "principal", sel = null;
+const $ = (id) => document.getElementById(id);
+
+function detalhe(t, extra) {
+  if (!t) { $("painel").innerHTML = '<h2>Escolha uma tecla</h2><p class="dica">Os atalhos mudam com o botão Windows / macOS lá em cima.</p>'; return; }
+  const atalho = t[so];
+  const letra = t.letra ? '<p class="dica">Tecla de uma letra: funciona com a vista 3D em foco (clique no modelo ou na mesa antes).</p>' : "";
+  $("painel").innerHTML = `${extra ? `<p class="dica" style="margin:0 0 4px">${esc(extra)}</p>` : ""}<h2>${esc(t.nome)}</h2>
+    <span class="atalho">${esc(atalho)}</span>
+    <p>${esc(t.desc)}</p>${letra}
+    ${t.confirmar ? `<p class="aviso">A confirmar: ${esc(t.confirmar)}</p>` : ""}`;
+}
+
+function desenharDeck() {
+  const p = D.paginas.find((x) => x.id === pag);
+  $("abas").innerHTML = D.paginas.map((x) => `<button type="button" data-p="${x.id}" aria-pressed="${x.id === pag}">${esc(x.nome)}</button>`).join("");
+  $("grade").innerHTML = p.teclas.map((t, i) => {
+    const larga = t.icone === "tela-larga-orca";
+    return `<button type="button" class="k${larga ? " larga" : ""}" data-i="${i}" aria-pressed="${sel === i}" aria-label="${esc(t.nome)}">${D.icones[t.icone] || ""}${t.confirmar ? '<span class="ponto"></span>' : ""}</button>`;
+  }).join("");
+}
+
+$("abas").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-p]"); if (!b) return;
+  pag = b.dataset.p; sel = null; desenharDeck(); detalhe(null);
+});
+$("grade").addEventListener("click", (e) => {
+  const b = e.target.closest(".k"); if (!b) return;
+  const t = D.paginas.find((x) => x.id === pag).teclas[+b.dataset.i];
+  if (t.vai && sel === +b.dataset.i) { pag = t.vai; sel = null; desenharDeck(); detalhe(null); return; }
+  sel = +b.dataset.i; desenharDeck(); detalhe(t, t.vai ? "Clique de novo para abrir" : "");
+});
+
+// D100H: posições físicas (topo 3, laterais 2 + 2) e o dial no meio
+const POS = {"0_0":"left:7%","1_0":"left:39%","2_0":"left:71%","0_1":"left:4%;top:36%","2_1":"left:4%;top:66%","1_1":"right:4%;top:36%","1_2":"right:4%;top:66%"};
+function desenharDial(ativo) {
+  const bt = D.d100h.botoes;
+  $("dial").innerHTML = Object.entries(POS).map(([k, css]) => {
+    const cls = k.endsWith("_0") ? "b topo3" : "b lado";
+    return `<button type="button" class="${cls}" style="${css}" data-b="${k}" aria-pressed="${ativo === k}">${esc(bt[k].nome)}</button>`;
+  }).join("") + `<button type="button" class="b roda" data-g="0" aria-pressed="${ativo === "roda"}">dial</button>`;
+  $("gestos").innerHTML = D.d100h.dial.map((g, i) => `<button type="button" class="gesto" data-g="${i}" aria-pressed="${ativo === "g" + i}"><b>${esc(g.gesto)}</b><strong>${esc(g.nome)}</strong><span>${esc(g[so])}</span></button>`).join("");
+}
+let ativoDial = null;
+function cliqueDial(e) {
+  const b = e.target.closest("[data-b],[data-g]"); if (!b) return;
+  if (b.dataset.b) { ativoDial = b.dataset.b; detalhe(D.d100h.botoes[b.dataset.b], "D100H, botão"); }
+  else { const i = +b.dataset.g; ativoDial = b.classList.contains("roda") ? "roda" : "g" + i; const g = D.d100h.dial[i]; detalhe(g, "D100H, dial: " + g.gesto.toLowerCase()); }
+  desenharDial(ativoDial);
+  if (window.matchMedia("(max-width:860px)").matches) $("painel").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+$("dial").addEventListener("click", cliqueDial);
+$("gestos").addEventListener("click", cliqueDial);
+
+document.querySelectorAll(".so button").forEach((b) => b.addEventListener("click", () => {
+  so = b.dataset.so;
+  document.querySelectorAll(".so button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  const p = D.paginas.find((x) => x.id === pag);
+  if (sel !== null) detalhe(p.teclas[sel]); else detalhe(null);
+  desenharDial(ativoDial);
+}));
+
+$("etapas").innerHTML = D.etapas.map(([s, t, d]) => `<li class="${s}"><span class="marca"></span><div><strong>${esc(t)}</strong><span class="tag">${s === "feito" ? "feito" : s === "agora" ? "agora" : "depois"}</span><p>${esc(d)}</p></div></li>`).join("");
+$("testar").innerHTML = D.testar.map((t) => `<li><span>${esc(t)}</span></li>`).join("");
+$("estados").innerHTML = D.estados.map(([ic, n]) => `<figure>${D.icones[ic] || ""}<figcaption>${esc(n)}</figcaption></figure>`).join("");
+
+desenharDeck(); desenharDial(null); sel = 3; desenharDeck(); detalhe(D.paginas[0].teclas[3]);
+}
+</script>

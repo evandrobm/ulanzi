@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no">
+  <title>Impressora</title>
+  <link rel="stylesheet" href="../../libs/css/uspi.css">
+  <style>
+    html, body { background: transparent; }
+    .situacao { display: flex; align-items: center; gap: 6px; }
+    .ponto { width: 8px; height: 8px; border-radius: 50%; background: #7E8B89; flex: none; }
+    .ponto.ok { background: #4DB6AC; }
+    .ponto.falta { background: #E0584B; }
+    .ajuda { font-size: 11px; line-height: 1.4; opacity: .7; margin: 4px 0 0; }
+    .lista { font-size: 11px; line-height: 1.5; margin: 4px 0 0; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="uspi-wrapper hidden">
+    <form id="property-inspector">
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>Address</div>
+        <input class="uspi-item-value" type="text" name="ip" placeholder="192.168.0.10">
+      </div>
+    </form>
+    <div class="uspi-item">
+      <div class="uspi-item-label empty"></div>
+      <div class="uspi-item-value no-label"><p class="ajuda" data-localize>AddressHelp</p></div>
+    </div>
+    <div class="uspi-item">
+      <div class="uspi-item-label" data-localize>Connection</div>
+      <div class="uspi-item-value no-label">
+        <div class="situacao"><span class="ponto" id="ponto"></span><span id="situacao" data-localize>Searching</span></div>
+        <p class="lista" id="detalhes"></p>
+        <button type="button" class="default" id="procurar" data-localize>Search</button>
+        <p class="ajuda" id="pasta"></p>
+      </div>
+    </div>
+  </div>
+  <script src="../../libs/js/constants.js"></script>
+  <script src="../../libs/js/eventEmitter.js"></script>
+  <script src="../../libs/js/timers.js"></script>
+  <script src="../../libs/js/utils.js"></script>
+  <script src="../../libs/js/ulanziApi.js"></script>
+  <script src="./inspector.js"></script>
+</body>
+</html>

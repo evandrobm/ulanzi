@@ -1,0 +1,17 @@
+{
+  "name": "impressora-3d-dev",
+  "private": true,
+  "type": "module",
+  "description": "Fonte e build do plugin impressora-3d para o Ulanzi Studio",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test testes/*.test.mjs",
+    "zip": "node build.mjs --zip"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

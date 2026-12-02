@@ -1,0 +1,23 @@
+{
+  "Name": "3D Printer",
+  "Description": "Live status of your 3D printer on a key",
+  "Actions": [
+    {
+      "Name": "Printer",
+      "Tooltip": "Print progress, layer, time left and temperatures. Press to switch"
+    }
+  ],
+  "Localization": {
+    "Address": "Printer address",
+    "AddressHelp": "Leave empty to find it by itself (Orca Slicer addresses first, then the local network).",
+    "Search": "Search again",
+    "Connection": "Connection",
+    "Searching": "Searching...",
+    "Connected": "Connected",
+    "Offline": "Not found",
+    "Found": "Found on the network",
+    "FromOrca": "Known by Orca Slicer",
+    "None": "none",
+    "Diagnostics": "Log and diagnostics in"
+  }
+}

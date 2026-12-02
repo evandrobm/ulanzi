@@ -1,0 +1,23 @@
+{
+  "Name": "Impressora 3D",
+  "Description": "Status ao vivo da sua impressora 3D numa tecla",
+  "Actions": [
+    {
+      "Name": "Impressora",
+      "Tooltip": "Progresso, camada, tempo restante e temperaturas. Toque para alternar"
+    }
+  ],
+  "Localization": {
+    "Address": "Endereço da impressora",
+    "AddressHelp": "Deixe vazio para achar sozinho (primeiro os endereços do Orca Slicer, depois a rede local).",
+    "Search": "Procurar de novo",
+    "Connection": "Conexão",
+    "Searching": "Procurando...",
+    "Connected": "Conectada",
+    "Offline": "Não encontrada",
+    "Found": "Achadas na rede",
+    "FromOrca": "Conhecidas pelo Orca Slicer",
+    "None": "nenhuma",
+    "Diagnostics": "Registro e diagnóstico em"
+  }
+}

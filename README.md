@@ -41,4 +41,5 @@ icones/fontes/            fontes usadas nos ícones (JetBrains Mono, OFL)
 
 | Projeto | Plugin | Perfil | Ícones | Status |
 | --- | --- | --- | --- | --- |
-| Claude Code | [`claude-status`](plugins/claude-status/README.md) v0.1.0 em teste | [perfis/claude-code](perfis/claude-code/README.md) | [icones/claude-code](icones/claude-code/ESTILO.md) | Plano v6, [simulador](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom) |
+| Claude Code | [`claude-status`](plugins/claude-status/README.md) em teste | [perfis/claude-code](perfis/claude-code/README.md) | [icones/claude-code](icones/claude-code/ESTILO.md) | Plano v6, [simulador](https://claude.ai/artifact/11UbYbkxsSvF8JxHWhGtom) |
+| Orca Slicer | [`impressora-3d`](plugins/impressora-3d/README.md) v0.1.0 | [perfis/orca-slicer](perfis/orca-slicer/README.md) | [icones/orca-slicer](icones/orca-slicer/ESTILO.md) | v1 para testar |
