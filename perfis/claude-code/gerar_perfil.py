@@ -298,16 +298,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--d200h", help="UUID do D200H (está no manifest.json de um perfil exportado)")
     ap.add_argument("--d100h", help="UUID do D100H")
+    ap.add_argument("--repo", action="store_true",
+                    help="gera as versões publicadas no Git (macos/ e windows/), sem o número de série dos aparelhos")
     a = ap.parse_args()
-    local = json.loads(LOCAL.read_text()) if LOCAL.exists() else {}
-    d200h = a.d200h or local.get("D200H", "")
-    d100h = a.d100h or local.get("D100H", "")
+    local = json.loads(LOCAL.read_text()) if LOCAL.exists() and not a.repo else {}
+    d200h = "" if a.repo else (a.d200h or local.get("D200H", ""))
+    d100h = "" if a.repo else (a.d100h or local.get("D100H", ""))
     SAIDA.mkdir(exist_ok=True)
-    for so, nome_so in [("mac", "macOS"), ("windows", "Windows")]:
-        empacotar(SAIDA / f"Claude Code - D200H - {nome_so}.ulanziDeckProfile", "D200H", d200h, 2, pagina_d200h(so), f"d200h-{so}")
-        empacotar(SAIDA / f"Claude Code - D100H - {nome_so}.ulanziDeckProfile", "Dial", d100h, "2.0", pagina_d100h(so), f"d100h-{so}")
-    for f in sorted(SAIDA.glob("*.ulanziDeckProfile")):
-        print(f"{f.name}  ({f.stat().st_size // 1024} KB)")
+    for so, nome_so, pasta_repo in [("mac", "macOS", "macos"), ("windows", "Windows", "windows")]:
+        destino = (AQUI / pasta_repo) if a.repo else SAIDA
+        empacotar(destino / f"Claude Code - D200H - {nome_so}.ulanziDeckProfile", "D200H", d200h, 2, pagina_d200h(so), f"d200h-{so}")
+        empacotar(destino / f"Claude Code - D100H - {nome_so}.ulanziDeckProfile", "Dial", d100h, "2.0", pagina_d100h(so), f"d100h-{so}")
+    for pasta in ([AQUI / "macos", AQUI / "windows"] if a.repo else [SAIDA]):
+        for f in sorted(pasta.glob("*.ulanziDeckProfile")):
+            print(f"{pasta.name}/{f.name}  ({f.stat().st_size // 1024} KB)")
 
 if __name__ == "__main__":
     main()

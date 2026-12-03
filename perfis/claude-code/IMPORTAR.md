@@ -1,5 +1,9 @@
 # Importar o perfil Claude Code
 
+Os perfis prontos ficam em [`perfis/claude-code/macos/`](macos/) e [`perfis/claude-code/windows/`](windows/), e o plugin em [`plugins/claude-status/dist/com.ulanzi.claudestatus.ulanziPlugin.zip`](../../plugins/claude-status/dist/com.ulanzi.claudestatus.ulanziPlugin.zip). No GitHub, abra o arquivo e use o botão de download.
+
+Estes perfis vão sem o número de série dos aparelhos (o repositório é público): o Studio importa para o aparelho escolhido na tela. Para gerar de novo: `python3 gerar_perfil.py --repo`.
+
 São quatro arquivos, um por aparelho e sistema:
 
 | Arquivo | Para |
@@ -15,10 +19,8 @@ A diferença é só nos atalhos: `Ctrl` no Windows, `⌘` no Mac. Falar usa o di
 
 As teclas Status, Uso e Contexto são do plugin Claude Status. Sem ele, ficam vazias.
 
-- **Windows:** descompacte `com.ulanzi.claudestatus.ulanziPlugin.zip` e copie a pasta para `%APPDATA%\Ulanzi\UlanziDeck\Plugins\` (cole esse caminho na barra do Explorador). Feche o Studio pelo ícone da bandeja e abra de novo.
+- **Windows:** descompacte `com.ulanzi.claudestatus.ulanziPlugin.zip` e copie a pasta para `%APPDATA%\Ulanzi\UlanziDeck\Plugins\` (cole esse caminho na barra do Explorador). Feche o Studio pelo ícone da bandeja e abra de novo (sem reiniciar, as ações novas do plugin aparecem como "faltando um plugin").
 - **Mac:** siga o [INSTALAR-MAC.md](../../plugins/claude-status/INSTALAR-MAC.md), passos 1 e 3.
-
-No Windows as três teclas mostram os dados normalmente. Tocar em Status (trazer o app para a frente) e em Contexto (digitar /compact) ainda só funciona no Mac.
 
 ## 2. Importar
 
